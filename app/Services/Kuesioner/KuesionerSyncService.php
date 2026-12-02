@@ -27,7 +27,7 @@ class KuesionerSyncService
     {
         $profileCodes = array_merge(
             array_map('strtoupper', KelengkapanTracerService::PROFILE_MANAGED_CODES),
-            ['BIO_BIDANG_DIVISI', 'F8']
+            ['BIO_BIDANG_DIVISI', 'F8', 'F11', 'BIO_INST_NEGARA']
         );
 
         return KuesionerPertanyaan::query()
@@ -252,12 +252,14 @@ class KuesionerSyncService
         $univSectionId = $univSection?->id ?: 1;
 
         $isNonWorking = in_array($biodata->kategori_pekerjaan, ['Tidak Bekerja', 'Mencari Kerja', 'Belum Bekerja', 'Belum Memungkinkan Bekerja'], true);
+        $isFurtherStudy = $biodata->kategori_pekerjaan === 'Melanjutkan Pendidikan';
         $jobRelatedCodes = [
-            'F505', 'F11', 'BIO_INST_BENTUK', 'BIO_BIDANG_DIVISI',
+            'F505', 'F1101', 'BIO_INST_BENTUK', 'BIO_BIDANG_DIVISI',
             'F2E', 'F2E1', 'F2E2', 'F2E3', 'F2F', 'F2G', 'F2H',
-            'F5A1', 'F5A2', 'F510', 'F5B', 'F5C', 'F5D',
+            'F5A0', 'F5A1', 'F5A2', 'F510', 'F5B', 'F5C', 'F5D', 'F5E',
             'BIO_ATASAN_NAMA', 'BIO_ATASAN_HP', 'BIO_ATASAN_EMAIL',
         ];
+        $studyLocationCodes = ['F5A0', 'F5A1', 'F5A2', 'F510'];
 
         // Optimasi: Ambil seluruh instrumen pertanyaan dan jawaban tersimpan secara eager
         // agar tidak memicu ratusan kueri individual (N+1 query) di dalam perulangan.
@@ -274,6 +276,8 @@ class KuesionerSyncService
 
             // Jika alumni berstatus non-bekerja, bersihkan semua nilai terkait pekerjaan & penghasilan
             if ($isNonWorking && in_array($codeUpper, $jobRelatedCodes, true)) {
+                $val = null;
+            } elseif ($isFurtherStudy && in_array($codeUpper, $jobRelatedCodes, true) && ! in_array($codeUpper, $studyLocationCodes, true)) {
                 $val = null;
             }
 
@@ -367,6 +371,33 @@ class KuesionerSyncService
                     $record->save();
                     $existingAnswers->put($question->id, $record);
                 }
+            }
+        }
+
+        // Sinkronkan juga F1102 (Lainnya jenis perusahaan) apabila F1101 memilih Lainnya
+        $f1102Q = $allQuestions->get('F1102');
+        if ($f1102Q) {
+            $jenisPerusahaan = (string) ($biodata->perusahaan?->jenis_perusahaan ?? '');
+            $jenisLainnya = trim((string) ($biodata->perusahaan?->jenis_perusahaan_lainnya ?? ''));
+            $isLainnya = ! $isNonWorking && ! $isFurtherStudy && self::isOtherOption($jenisPerusahaan) && $jenisLainnya !== '';
+
+            if ($isLainnya) {
+                KuesionerJawaban::updateOrCreate(
+                    ['responden_type' => 'alumni', 'biodata_id' => $biodata->id, 'pertanyaan_id' => $f1102Q->id],
+                    [
+                        'evaluasi_atasan_id' => null,
+                        'section_id' => $univSectionId,
+                        'kode_pertanyaan' => 'F1102',
+                        'opsi_id' => null,
+                        'kode_opsi' => null,
+                        'jawaban_teks' => $jenisLainnya,
+                        'jawaban_json' => null,
+                    ]
+                );
+            } else {
+                KuesionerJawaban::where('biodata_id', $biodata->id)
+                    ->where('pertanyaan_id', $f1102Q->id)
+                    ->delete();
             }
         }
 

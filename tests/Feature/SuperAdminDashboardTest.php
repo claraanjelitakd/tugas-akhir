@@ -383,7 +383,7 @@ class SuperAdminDashboardTest extends TestCase
             'kode_prodi' => $prodi->kode_prodi,
         ]);
 
-        foreach (['F8', 'F504', 'F14', 'F15', 'F502'] as $index => $code) {
+        foreach (['F8', 'F1201', 'F14', 'F15', 'F502'] as $index => $code) {
             $question = KuesionerPertanyaan::create([
                 'kode_pertanyaan' => $code,
                 'teks_pertanyaan' => 'Butir '.$code,

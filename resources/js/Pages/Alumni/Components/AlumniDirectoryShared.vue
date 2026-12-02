@@ -93,6 +93,7 @@ const props = defineProps({
             skills: [],
             bidang: [],
             unit: [],
+            perguruan_tinggi: [],
         }),
     },
 });
@@ -117,6 +118,46 @@ const headOffice = ref(props.filters.head_office || 'all');
 const skills = ref(props.filters.skills || 'all');
 const bidang = ref(props.filters.bidang || 'all');
 const unit = ref(props.filters.unit || 'all');
+const perguruanTinggi = ref(props.filters.perguruan_tinggi || 'all');
+
+// Opsi Perguruan Tinggi terfilter interaktif mengikuti Provinsi & Kabupaten yang dipilih (tetap mendukung 'all')
+const filteredPerguruanTinggiOptions = computed(() => {
+    const list = props.filterOptions?.perguruan_tinggi || [];
+    const prov = String(provinsi.value || 'all');
+    const kab = String(kabupaten.value || 'all');
+
+    if (prov === 'all' && kab === 'all') {
+        return list;
+    }
+
+    if (prov === 'LUAR_NEGERI' || prov === 'Luar Negeri') {
+        return list.filter((opt) => !opt.provinsi);
+    }
+
+    const filtered = list.filter((opt) => {
+        if (prov !== 'all' && String(opt.provinsi || '') !== prov) return false;
+        if (kab !== 'all' && opt.kabupaten && String(opt.kabupaten) !== kab) return false;
+        return true;
+    });
+
+    if (kab !== 'all') {
+        return [...filtered].sort((a, b) => {
+            const aExact = String(a.kabupaten || '') === kab ? 0 : 1;
+            const bExact = String(b.kabupaten || '') === kab ? 0 : 1;
+            return aExact - bExact;
+        });
+    }
+
+    return filtered;
+});
+
+watch([provinsi, kabupaten], () => {
+    if (perguruanTinggi.value === 'all') return;
+    const stillExists = filteredPerguruanTinggiOptions.value.some((opt) => opt.value === perguruanTinggi.value);
+    if (!stillExists) {
+        perguruanTinggi.value = 'all';
+    }
+});
 
 // Sinkronkan state filter jika server mengembalikan props filters baru
 watch(() => props.filters, (newFilters) => {
@@ -159,6 +200,9 @@ watch(() => props.filters, (newFilters) => {
         }
         if (newFilters.unit !== undefined) {
             unit.value = newFilters.unit || 'all';
+        }
+        if (newFilters.perguruan_tinggi !== undefined) {
+            perguruanTinggi.value = newFilters.perguruan_tinggi || 'all';
         }
     }
 }, { deep: true });
@@ -350,6 +394,7 @@ const applyFilters = (page = 1) => {
         skills: skills.value !== 'all' ? skills.value : undefined,
         bidang: bidang.value !== 'all' ? bidang.value : undefined,
         unit: unit.value !== 'all' ? unit.value : undefined,
+        perguruan_tinggi: perguruanTinggi.value !== 'all' ? perguruanTinggi.value : undefined,
         page,
         per_page: perPage.value,
     }, {
@@ -407,6 +452,7 @@ const resetFilters = () => {
     skills.value = 'all';
     bidang.value = 'all';
     unit.value = 'all';
+    perguruanTinggi.value = 'all';
     currentPage.value = 1;
     applyFilters(1);
 };
@@ -469,6 +515,7 @@ const resetSecondaryFilters = () => {
     skills.value = 'all';
     bidang.value = 'all';
     unit.value = 'all';
+    perguruanTinggi.value = 'all';
     currentPage.value = 1;
     applyFilters(1);
 };
@@ -1525,6 +1572,21 @@ const formatTanggal = (dateStr) => {
                                 <option value="all">Semua Unit / Divisi</option>
                                 <option v-for="option in filterOptions.unit" :key="option" :value="option">
                                     {{ option }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Filter perguruan tinggi studi lanjut (interaktif dengan filter Provinsi & Kabupaten). -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Perguruan Tinggi</label>
+                            <select
+                                v-model="perguruanTinggi"
+                                @change="applyFilters(1)"
+                                class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D542B]/20 focus:border-[#0D542B] transition-all cursor-pointer"
+                            >
+                                <option value="all">Semua Perguruan Tinggi</option>
+                                <option v-for="option in filteredPerguruanTinggiOptions" :key="option.value" :value="option.value">
+                                    {{ option.label }}
                                 </option>
                             </select>
                         </div>

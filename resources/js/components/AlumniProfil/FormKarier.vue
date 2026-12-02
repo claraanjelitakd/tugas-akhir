@@ -22,6 +22,10 @@ const props = defineProps({
     provinces: Array,
     kabupatens: Array,
     negaras: Array,
+    perguruanTinggis: {
+        type: Array,
+        default: () => [],
+    },
     companies: Array,
     alumniData: Object,
     refOptions: Object,
@@ -44,6 +48,77 @@ const props = defineProps({
 // Helper pembacaan konfigurasi pertanyaan dinamis dari Super Admin
 const getQuestionLabel = (code, fallback) => {
     return props.profileQuestionConfigs?.[code]?.subpertanyaan || fallback;
+};
+
+// State dan helper dropdown searchable Perguruan Tinggi (F18B) dengan auto-mapping wilayah (F5A0-F5A2)
+const showPtDropdown = ref(false);
+const ptIgnoreRegionFilter = ref(false);
+
+const provinceNameMap = computed(() => {
+    const map = {};
+    (props.provinces || []).forEach((p) => {
+        map[String(p.kode_provinsi)] = p.nama_provinsi;
+    });
+    return map;
+});
+
+const kabupatenNameMap = computed(() => {
+    const map = {};
+    (props.kabupatens || []).forEach((k) => {
+        map[String(k.kode_kabupaten)] = k.nama_kabupaten;
+    });
+    return map;
+});
+
+const filteredPerguruanTinggis = computed(() => {
+    const q = String(props.form?.perguruan_tinggi || '').trim().toLowerCase();
+    const prov = String(props.form?.studi_kode_provinsi || '');
+    const kab = String(props.form?.studi_kode_kabupaten || '');
+    const useRegionFilter = !ptIgnoreRegionFilter.value && (prov !== '' || kab !== '');
+
+    const matches = (props.perguruanTinggis || []).filter((pt) => {
+        if (useRegionFilter) {
+            if (prov !== '' && String(pt.kode_provinsi || '') !== prov) return false;
+            // Jika kabupaten dipilih, tampilkan kampus di kabupaten tsb atau kampus seprovinsi yang belum terpetakan kabupatennya
+            if (kab !== '' && pt.kode_kabupaten && String(pt.kode_kabupaten) !== kab) return false;
+        }
+        if (!q) return true;
+        const hay = `${pt.nama_pt || ''} ${pt.singkatan || ''} ${pt.kode_pt || ''}`.toLowerCase();
+        return hay.includes(q);
+    });
+
+    if (useRegionFilter && kab !== '') {
+        matches.sort((a, b) => {
+            const aExact = String(a.kode_kabupaten || '') === kab ? 0 : 1;
+            const bExact = String(b.kode_kabupaten || '') === kab ? 0 : 1;
+            return aExact - bExact;
+        });
+    }
+
+    return matches.slice(0, 50);
+});
+
+const selectPerguruanTinggi = (pt) => {
+    props.form.perguruan_tinggi = pt.nama_pt;
+    if (pt.kode_negara) {
+        props.form.studi_kode_negara = pt.kode_negara;
+    } else if (!props.form.studi_kode_negara) {
+        props.form.studi_kode_negara = 'ID';
+    }
+    if (pt.kode_provinsi) {
+        props.form.studi_kode_provinsi = pt.kode_provinsi;
+    }
+    if (pt.kode_kabupaten) {
+        props.form.studi_kode_kabupaten = pt.kode_kabupaten;
+    }
+    ptIgnoreRegionFilter.value = false;
+    showPtDropdown.value = false;
+};
+
+const closePtDropdownDelayed = () => {
+    setTimeout(() => {
+        showPtDropdown.value = false;
+    }, 180);
 };
 
 const isQuestionRequired = (code, fallback = true) => {
@@ -79,22 +154,22 @@ const companyContainerRef = ref(null);
 // 2. OPSI DINAMIS DARI DATABASE (kuesioner_opsi)
 // ============================================================================
 
-// Pilihan Jenis Instansi / Perusahaan (F11)
+// Pilihan Jenis Instansi / Perusahaan (F1101)
 const jenisPerusahaanOptions = computed(() => {
-    if (props.refOptions?.F11 && props.refOptions.F11.length > 0) {
-        return props.refOptions.F11.map(opt => ({
+    const rawOpts = props.refOptions?.F1101?.length ? props.refOptions.F1101 : (props.refOptions?.F11 || []);
+    if (rawOpts.length > 0) {
+        return rawOpts.map(opt => ({
             value: opt.option_text,
             label: `${opt.kode_opsi} - ${opt.option_text}`
         }));
     }
     return [
-        { value: 'Instansi pemerintah', label: '1 - Instansi pemerintah' },
-        { value: 'Organisasi non-profit/Lembaga Swadaya Masyarakat', label: '2 - Organisasi non-profit / LSM' },
-        { value: 'Perusahaan swasta', label: '3 - Perusahaan swasta' },
-        { value: 'Wiraswasta/perusahaan sendiri', label: '4 - Wiraswasta / Perusahaan sendiri' },
-        { value: 'BUMN/BUMD', label: '6 - BUMN / BUMD' },
-        { value: 'Institusi/Organisasi Multilateral', label: '7 - Institusi / Organisasi Multilateral' },
-        { value: 'Lainnya', label: '5 - Lainnya' },
+        { value: 'Instansi/lembaga pemerintah', label: '1 - Instansi/lembaga pemerintah' },
+        { value: 'Badan Usaha Milik Negara (BUMN)/Badan Usaha Milik Daerah (BUMD)', label: '6 - BUMN / BUMD' },
+        { value: 'Institusi/organisasi multilateral', label: '7 - Institusi/organisasi multilateral' },
+        { value: 'Institusi/organisasi nirlaba', label: '2 - Institusi/organisasi nirlaba' },
+        { value: 'Perusahaan swasta (perusahaan nasional, multinasional, rintisan/startup, UMKM, dan lain-lain)', label: '3 - Perusahaan swasta' },
+        { value: 'Lainnya, tuliskan ...', label: '5 - Lainnya, tuliskan ...' },
     ];
 });
 
@@ -405,7 +480,14 @@ if (props.form.kategori_pekerjaan) {
 
 const toggleMelanjutkanStudi = () => {
     isMelanjutkanStudi.value = !isMelanjutkanStudi.value;
-    if (!isMelanjutkanStudi.value) {
+    if (isMelanjutkanStudi.value) {
+        if (['', 'Belum Memungkinkan Bekerja', 'Tidak Bekerja', 'Belum Bekerja'].includes(props.form.kategori_pekerjaan || '')) {
+            props.form.kategori_pekerjaan = 'Melanjutkan Pendidikan';
+        }
+    } else {
+        if (props.form.kategori_pekerjaan === 'Melanjutkan Pendidikan') {
+            props.form.kategori_pekerjaan = 'Belum Memungkinkan Bekerja';
+        }
         props.form.pendidikan_tingkat = null;
         props.form.perguruan_tinggi = null;
         props.form.pendidikan_prodi = null;
@@ -1172,7 +1254,8 @@ const submitNewCompany = async () => {
                 kode_pos: formVal.kode_pos ? formVal.kode_pos.trim() : null,
                 skala: formVal.skala || (isLuar ? 'Internasional' : 'Regional/Lokal'),
                 jenis_perusahaan: formVal.jenis_perusahaan || 'Perusahaan swasta',
-                jenis_perusahaan_lainnya: formVal.jenis_perusahaan === 'Lainnya' ? (formVal.jenis_perusahaan_lainnya ? formVal.jenis_perusahaan_lainnya.trim() : null) : null,
+                // Gunakan isOtherOptionValue agar opsi 'Lainnya, tuliskan...' (F1101) juga terdeteksi
+            jenis_perusahaan_lainnya: isOtherOptionValue(formVal.jenis_perusahaan) ? (formVal.jenis_perusahaan_lainnya ? formVal.jenis_perusahaan_lainnya.trim() : null) : null,
                 alamat: formVal.alamat ? formVal.alamat.trim() : '',
                 no_telp_fax: formVal.no_telp_fax ? formVal.no_telp_fax.trim() : null,
                 homepage: formVal.homepage ? formVal.homepage.trim() : null,
@@ -1684,6 +1767,21 @@ onUnmounted(() => {
                             placeholder="Contoh: Managing Partner, Content Creator..."
                         />
                     </div>
+
+                    <!-- Status Perizinan Usaha Wiraswasta (F5E) -->
+                    <div>
+                        <label class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                            {{ getQuestionLabel('F5E', 'Apakah wiraswasta/wirausaha Anda sudah berizin/terdaftar? (F5E)') }} <span v-if="isQuestionRequired('F5E')" class="text-rose-500 font-bold">*</span>
+                        </label>
+                        <select
+                            v-model="form.wiraswasta_berizin"
+                            class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                        >
+                            <option value="">-- Pilih Status Perizinan --</option>
+                            <option value="Belum">(0) Belum</option>
+                            <option value="Sudah">(1) Sudah</option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Opsi Tambahan / Toggle: Sedang Melanjutkan Studi -->
@@ -1759,21 +1857,138 @@ onUnmounted(() => {
                             />
                         </div>
 
+                        <!-- Lokasi Studi Lanjut diisi lebih dulu agar pencarian Perguruan Tinggi (F18B) langsung terfilter: Negara (F5A0), Provinsi (F5A1), Kabupaten/Kota (F5A2) -->
                         <div>
                             <label class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
-                                {{ getQuestionLabel('BIO_PEND_KAMPUS', 'Perguruan Tinggi') }} <span v-if="isQuestionRequired('BIO_PEND_KAMPUS', false)" class="text-rose-500 font-bold">*</span>
+                                Negara Lokasi Studi Lanjut (F5A0)
                             </label>
-                            <input
-                                type="text"
-                                v-model="form.perguruan_tinggi"
+                            <select
+                                v-model="form.studi_kode_negara"
+                                @change="if (form.studi_kode_negara !== 'ID') { form.studi_kode_provinsi = ''; form.studi_kode_kabupaten = ''; }"
                                 class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
-                                placeholder="Contoh: Universitas Gadjah Mada"
-                            />
+                            >
+                                <option v-for="neg in negaras" :key="neg.kode_negara" :value="neg.kode_negara">
+                                    {{ neg.nama_negara }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div v-if="(form.studi_kode_negara || 'ID') === 'ID'">
+                            <label class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Provinsi Lokasi Studi Lanjut (F5A1)
+                            </label>
+                            <select
+                                v-model="form.studi_kode_provinsi"
+                                @change="form.studi_kode_kabupaten = ''; ptIgnoreRegionFilter = false"
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                            >
+                                <option value="">-- Pilih Provinsi --</option>
+                                <option v-for="prov in provinces" :key="prov.kode_provinsi" :value="prov.kode_provinsi">
+                                    {{ prov.nama_provinsi }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div v-if="(form.studi_kode_negara || 'ID') === 'ID'">
+                            <label class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Kabupaten/Kota Lokasi Studi Lanjut (F5A2)
+                            </label>
+                            <select
+                                v-model="form.studi_kode_kabupaten"
+                                @change="ptIgnoreRegionFilter = false"
+                                :disabled="!form.studi_kode_provinsi"
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none disabled:bg-gray-100"
+                            >
+                                <option value="">-- Pilih Kabupaten/Kota --</option>
+                                <option
+                                    v-for="kab in (kabupatens || []).filter(k => String(k.kode_provinsi) === String(form.studi_kode_provinsi))"
+                                    :key="kab.kode_kabupaten"
+                                    :value="kab.kode_kabupaten"
+                                >
+                                    {{ kab.nama_kabupaten }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="relative">
+                            <label class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                {{ getQuestionLabel('BIO_PEND_KAMPUS', 'Perguruan Tinggi (F18B)') }} <span v-if="isQuestionRequired('BIO_PEND_KAMPUS', false)" class="text-rose-500 font-bold">*</span>
+                            </label>
+                            <!-- Dropdown searchable Perguruan Tinggi agar daftar 4000+ kampus tampil & langsung memetakan wilayah -->
+                            <div class="relative">
+                                <input
+                                    type="text"
+                                    v-model="form.perguruan_tinggi"
+                                    @focus="showPtDropdown = true"
+                                    @input="showPtDropdown = true"
+                                    @blur="closePtDropdownDelayed"
+                                    autocomplete="off"
+                                    class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs pl-4 pr-10 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                                    placeholder="Ketik atau pilih perguruan tinggi..."
+                                />
+                                <button
+                                    type="button"
+                                    @mousedown.prevent="showPtDropdown = !showPtDropdown"
+                                    class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-gray-600"
+                                    tabindex="-1"
+                                    aria-label="Tampilkan daftar perguruan tinggi"
+                                >
+                                    <svg class="w-4 h-4 transition-transform" :class="{ 'rotate-180': showPtDropdown }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div
+                                v-if="showPtDropdown"
+                                class="absolute z-40 mt-1.5 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-64 overflow-y-auto"
+                            >
+                                <div
+                                    v-if="(form.studi_kode_provinsi || form.studi_kode_kabupaten) && !ptIgnoreRegionFilter"
+                                    class="px-3 py-2 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between gap-2 text-xs text-emerald-900"
+                                >
+                                    <span>Difilter sesuai wilayah studi yang dipilih</span>
+                                    <button
+                                        type="button"
+                                        @mousedown.prevent="ptIgnoreRegionFilter = true"
+                                        class="font-semibold text-[#0D542B] hover:underline shrink-0"
+                                    >
+                                        Tampilkan semua
+                                    </button>
+                                </div>
+
+                                <button
+                                    v-for="pt in filteredPerguruanTinggis"
+                                    :key="pt.id"
+                                    type="button"
+                                    @mousedown.prevent="selectPerguruanTinggi(pt)"
+                                    class="w-full text-left px-3.5 py-2.5 text-sm hover:bg-emerald-50/80 border-b border-gray-100 last:border-b-0 flex flex-col gap-0.5 transition-colors"
+                                >
+                                    <span class="font-semibold text-gray-900">
+                                        {{ pt.nama_pt }}<span v-if="pt.singkatan" class="text-gray-500 font-normal"> ({{ pt.singkatan }})</span>
+                                    </span>
+                                    <span v-if="pt.kode_provinsi || pt.kode_kabupaten" class="text-xs text-gray-500">
+                                        {{ [kabupatenNameMap[String(pt.kode_kabupaten)], provinceNameMap[String(pt.kode_provinsi)]].filter(Boolean).join(', ') }}
+                                    </span>
+                                </button>
+
+                                <div v-if="filteredPerguruanTinggis.length === 0" class="px-3.5 py-3 text-xs text-gray-500 space-y-1">
+                                    <p>Perguruan tinggi tidak ditemukan di daftar. Anda tetap dapat mengetik nama kampus secara manual.</p>
+                                    <button
+                                        v-if="(form.studi_kode_provinsi || form.studi_kode_kabupaten) && !ptIgnoreRegionFilter"
+                                        type="button"
+                                        @mousedown.prevent="ptIgnoreRegionFilter = true"
+                                        class="font-semibold text-[#0D542B] hover:underline"
+                                    >
+                                        Cari di semua provinsi
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
                             <label class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
-                                {{ getQuestionLabel('BIO_PEND_PRODI', 'Program Studi') }} <span v-if="isQuestionRequired('BIO_PEND_PRODI', false)" class="text-rose-500 font-bold">*</span>
+                                {{ getQuestionLabel('BIO_PEND_PRODI', 'Program Studi (F18C)') }} <span v-if="isQuestionRequired('BIO_PEND_PRODI', false)" class="text-rose-500 font-bold">*</span>
                             </label>
                             <input
                                 type="text"
@@ -2550,8 +2765,8 @@ onUnmounted(() => {
                             </select>
                         </div>
 
-                        <!-- Input Tambahan jika Jenis Perusahaan 'Lainnya' -->
-                        <div v-if="newCompanyForm.jenis_perusahaan === 'Lainnya'">
+                        <!-- Input Tambahan jika Jenis Perusahaan 'Lainnya' (termasuk format F1101) -->
+                        <div v-if="isOtherOptionValue(newCompanyForm.jenis_perusahaan)">
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">
                                 Sebutkan Jenis Instansi Lainnya
                             </label>

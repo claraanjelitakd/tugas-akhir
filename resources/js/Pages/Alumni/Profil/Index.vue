@@ -38,6 +38,7 @@ const props = defineProps({
     provinces: Array,
     kabupatens: Array,
     negaras: Array,
+    perguruanTinggis: { type: Array, default: () => [] },
     companies: Array,
     refOptions: Object,
     profileQuestions: Array,
@@ -219,7 +220,7 @@ const tabCompleteness = computed(() => {
         if (!hasSelectedCompanyMaster && isFieldMandatory('BIO_INST_BENTUK') && !form.perusahaan_bentuk && !form.company_bentuk) missingKarier.push(getFieldLabel('BIO_INST_BENTUK', 'Bentuk Perusahaan / Institusi'));
         if (!hasSelectedCompanyMaster && isFieldMandatory('F2F') && ((!form.perusahaan_alamat || !String(form.perusahaan_alamat).trim()) && (!form.company_alamat || !String(form.company_alamat).trim()))) missingKarier.push(getFieldLabel('F2F', 'Alamat Perusahaan'));
         if (!hasSelectedCompanyMaster && isFieldMandatory('F2H') && !form.perusahaan_skala && !form.company_skala) missingKarier.push(getFieldLabel('F2H', 'Skala Perusahaan'));
-        if (!hasSelectedCompanyMaster && isFieldMandatory('F11') && !form.perusahaan_jenis_perusahaan && !form.company_jenis_perusahaan) missingKarier.push(getFieldLabel('F11', 'Jenis Perusahaan'));
+        if (!hasSelectedCompanyMaster && isFieldMandatory('F1101') && !form.perusahaan_jenis_perusahaan && !form.company_jenis_perusahaan) missingKarier.push(getFieldLabel('F1101', 'Jenis Perusahaan'));
         const hasKodePosKantor = (form.company_kode_pos && String(form.company_kode_pos).trim()) || (form.perusahaan_kode_pos && String(form.perusahaan_kode_pos).trim()) || (form.zipcode && String(form.zipcode).trim());
         if (!hasSelectedCompanyMaster && isFieldMandatory('BIO_INST_KODEPOS') && !hasKodePosKantor) missingKarier.push(getFieldLabel('BIO_INST_KODEPOS', 'Kode Pos Perusahaan'));
         if (isFieldMandatory('F505') && (!form.gaji || Number(form.gaji) < 1000)) missingKarier.push(getFieldLabel('F505', 'Rata-rata Pendapatan / Gaji (Min Rp 1.000)'));
@@ -230,9 +231,10 @@ const tabCompleteness = computed(() => {
     } else if (kategori === 'Wiraswasta') {
         if (isFieldMandatory('F2E') && (!form.nama_perusahaan || !String(form.nama_perusahaan).trim())) missingKarier.push(getFieldLabel('F2E', 'Nama Usaha / Bisnis'));
         if (isFieldMandatory('F5C') && !form.posisi_wiraswasta) missingKarier.push(getFieldLabel('F5C', 'Posisi / Jabatan dalam Usaha'));
+        if (isFieldMandatory('F5E') && !form.wiraswasta_berizin) missingKarier.push(getFieldLabel('F5E', 'Status Perizinan Usaha'));
         if (!hasSelectedCompanyMaster && isFieldMandatory('F2F') && ((!form.perusahaan_alamat || !String(form.perusahaan_alamat).trim()) && (!form.company_alamat || !String(form.company_alamat).trim()))) missingKarier.push(getFieldLabel('F2F', 'Alamat Usaha'));
         if (!hasSelectedCompanyMaster && isFieldMandatory('F2H') && !form.perusahaan_skala && !form.company_skala) missingKarier.push(getFieldLabel('F2H', 'Skala Usaha'));
-        if (!hasSelectedCompanyMaster && isFieldMandatory('F11') && !form.perusahaan_jenis_perusahaan && !form.company_jenis_perusahaan) missingKarier.push(getFieldLabel('F11', 'Jenis Usaha'));
+        if (!hasSelectedCompanyMaster && isFieldMandatory('F1101') && !form.perusahaan_jenis_perusahaan && !form.company_jenis_perusahaan) missingKarier.push(getFieldLabel('F1101', 'Jenis Usaha'));
         const hasKodePosUsaha = (form.company_kode_pos && String(form.company_kode_pos).trim()) || (form.perusahaan_kode_pos && String(form.perusahaan_kode_pos).trim()) || (form.zipcode && String(form.zipcode).trim());
         if (!hasSelectedCompanyMaster && isFieldMandatory('BIO_INST_KODEPOS') && !hasKodePosUsaha) missingKarier.push(getFieldLabel('BIO_INST_KODEPOS', 'Kode Pos Lokasi Usaha'));
         if (isFieldMandatory('F505') && (!form.gaji || Number(form.gaji) < 1000)) missingKarier.push(getFieldLabel('F505', 'Rata-rata Pendapatan / Gaji (Min Rp 1.000)'));
@@ -546,6 +548,7 @@ onBeforeUnmount(() => {
                             :provinces="provinces"
                             :kabupatens="kabupatens"
                             :negaras="negaras"
+                            :perguruanTinggis="perguruanTinggis"
                             :companies="companies"
                             :alumniData="alumniData"
                             :refOptions="refOptions"

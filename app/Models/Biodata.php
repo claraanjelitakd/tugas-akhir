@@ -145,9 +145,13 @@ class Biodata extends Model
         'divisi',
         'kategori_pekerjaan',
         'posisi_wiraswasta',
+        'wiraswasta_berizin',
         'pendidikan_tingkat',
         'perguruan_tinggi',
         'pendidikan_prodi',
+        'studi_kode_negara',
+        'studi_kode_provinsi',
+        'studi_kode_kabupaten',
         'jenis_pekerjaan',
         'gaji',
     ];

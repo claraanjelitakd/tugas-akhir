@@ -19,6 +19,7 @@ defineProps({
     kabupatens: Array,
     companies: Array,
     negaras: Array,
+    perguruanTinggis: Array,
     refOptions: Object,
     profileQuestions: Array,
     linkedinSyncResult: Object,

@@ -13,11 +13,11 @@ class KuesionerSeeder extends Seeder
     public function run(): void
     {
         Kuesioner::updateOrCreate(
-            ['title' => 'Tracer Study UKDW 2021'],
+            ['title' => 'Tracer Study UKDW 2026'],
             [
-                'description' => 'Kuesioner Pelacakan Jejak Alumni Universitas Kristen Duta Wacana (Standar Tracer Study 2021)',
+                'description' => 'Kuesioner Pelacakan Jejak Alumni Universitas Kristen Duta Wacana (Standar Tracer Study 2026)',
                 'is_active' => true,
-                'year' => 2021,
+                'year' => 2026,
             ]
         );
     }

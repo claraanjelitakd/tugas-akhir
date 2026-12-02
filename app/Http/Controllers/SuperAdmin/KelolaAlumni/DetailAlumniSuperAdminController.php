@@ -96,6 +96,7 @@ class DetailAlumniSuperAdminController extends Controller
             'provinces' => $propinsis,
             'kabupatens' => $kabupatens,
             'negaras' => $negaras,
+            'perguruanTinggis' => AdminAlumniProfileService::getPerguruanTinggis(),
             'refOptions' => $refOptions,
             'profileQuestions' => $profileQuestions,
             'perusahaans' => $perusahaans,

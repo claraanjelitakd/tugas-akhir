@@ -390,7 +390,7 @@ class DashboardScenarioSeeder extends Seeder
                 $answer = $hasCareer && ! $startsBeforeGraduation ? (string) $waitMonths : null;
             } elseif ($code === 'F505') {
                 $answer = $salary ? (string) $salary : null;
-            } elseif ($code === 'F12') {
+            } elseif ($code === 'F18A') {
                 $answer = $isFurtherStudy ? 'Beasiswa Pemerintah' : null;
             } elseif ($code === 'F18B') {
                 $answer = $isFurtherStudy ? (string) ($biodata->perguruan_tinggi ?: 'Universitas Gadjah Mada') : null;
@@ -398,7 +398,7 @@ class DashboardScenarioSeeder extends Seeder
                 $answer = $isFurtherStudy ? (string) ($biodata->pendidikan_prodi ?: 'Program Magister Pascasarjana') : null;
             } elseif ($code === 'F18D') {
                 $answer = $isFurtherStudy ? '2025-09-01' : null;
-            } elseif ($code === 'F3') {
+            } elseif ($code === 'F301') {
                 $answer = $hasCareer
                     ? ($startsBeforeGraduation ? "Sebelum lulus ... bulan: {$waitMonths}" : "Setelah lulus ... bulan: {$waitMonths}")
                     : 'Saya tidak mencari kerja';
@@ -449,7 +449,7 @@ class DashboardScenarioSeeder extends Seeder
                 $appCount = 6 + ($index % 10);
                 $respCount = max(2, min($appCount - 2, (int) round($appCount * 0.45)));
                 $answer = (string) max(1, min($respCount - 1, (int) round($respCount * 0.5)));
-            } elseif ($code === 'F10') {
+            } elseif ($code === 'F1001') {
                 if ($hasCareer) {
                     $answer = 'Tidak';
                 } else {
@@ -462,7 +462,7 @@ class DashboardScenarioSeeder extends Seeder
                     ];
                     $answer = $f10Pool[$index % count($f10Pool)];
                 }
-            } elseif ($code === 'F11') {
+            } elseif ($code === 'F1101') {
                 $answer = $statusKarier === 'Wiraswasta'
                     ? 'Wiraswasta/perusahaan sendiri'
                     : ['Perusahaan swasta', 'BUMN/BUMD', 'Instansi pemerintah', 'Organisasi non-profit/LSM'][$index % 4];

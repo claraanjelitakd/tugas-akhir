@@ -51,6 +51,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    canonicalCodes: {
+        type: Array,
+        default: () => [],
+    },
     bankQuestions: {
         type: Array,
         default: () => [],
@@ -445,8 +449,17 @@ const optionFormData = ref({
     code: '',
     option_text: '',
     jump_to: '',
+    syarat_tampil: { F8: [] },
     order: 1,
 });
+
+// Helper deteksi instrumen kanonik DIKTI/sistem agar field krusial tidak diubah sembarangan
+const isCanonicalCode = (code) => {
+    const norm = String(code || '').trim().toUpperCase();
+    return norm !== '' && (props.canonicalCodes || []).includes(norm);
+};
+const isEditingCanonicalQuestion = computed(() => isEditingQuestion.value && isCanonicalCode(questionFormData.value.kode_pertanyaan));
+const isEditingCanonicalOption = computed(() => isEditingOption.value && isCanonicalCode(activeQuestionForOption.value?.kode_pertanyaan));
 const optionFormErrors = ref({});
 const isSubmittingOption = ref(false);
 
@@ -1056,6 +1069,9 @@ const openOptionModal = (question, optionToEdit = null) => {
             code: optionToEdit.code || '',
             option_text: optionToEdit.option_text || optionToEdit.opsi || '',
             jump_to: optionToEdit.jump_to || '',
+            syarat_tampil: {
+                F8: Array.isArray(optionToEdit.syarat_tampil?.F8) ? [...optionToEdit.syarat_tampil.F8] : [],
+            },
             order: optionToEdit.order ?? 1,
         };
     } else {
@@ -1068,6 +1084,7 @@ const openOptionModal = (question, optionToEdit = null) => {
             code: autoCode,
             option_text: '',
             jump_to: '',
+            syarat_tampil: { F8: [] },
             order: nextIndex,
         };
     }
@@ -2301,6 +2318,17 @@ const handleDeleteKuesioner = (k) => {
                             </p>
                         </div>
 
+                        <!-- Peringatan instrumen kanonik DIKTI/sistem -->
+                        <div
+                            v-if="isEditingCanonicalQuestion"
+                            class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-900 leading-relaxed"
+                        >
+                            <p class="font-bold">Instrumen Baku Sistem / DIKTI (Terproteksi)</p>
+                            <p class="mt-0.5">
+                                Kode pertanyaan, tipe input, dan lokasi tampil dikunci otomatis agar tidak merusak pemetaan analitik IKU, SQL view, dan percabangan F8. Anda tetap dapat memperbarui label, teks pertanyaan, keterangan, dan status Wajib/Opsional.
+                            </p>
+                        </div>
+
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label class="block font-bold text-gray-700 mb-1">
@@ -2309,8 +2337,9 @@ const handleDeleteKuesioner = (k) => {
                                 <input
                                     type="text"
                                     v-model="questionFormData.kode_pertanyaan"
+                                    :disabled="isEditingCanonicalQuestion"
                                     placeholder="Contoh: F301, F13, BIO_BIDANG"
-                                    class="w-full px-3 py-2 border rounded-lg text-xs font-mono font-bold uppercase focus:outline-none focus:ring-1 focus:ring-[#0D542B]"
+                                    class="w-full px-3 py-2 border rounded-lg text-xs font-mono font-bold uppercase focus:outline-none focus:ring-1 focus:ring-[#0D542B] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                     :class="questionFormErrors.kode_pertanyaan ? 'border-rose-400 bg-rose-50/30' : 'border-gray-300'"
                                 />
                                 <p v-if="questionFormErrors.kode_pertanyaan" class="text-rose-600 text-[11px] mt-1 font-medium">
@@ -2324,7 +2353,8 @@ const handleDeleteKuesioner = (k) => {
                                 </label>
                                 <select
                                     v-model="questionFormData.tampil_di"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white font-bold text-[#0D542B] focus:outline-none focus:ring-1 focus:ring-[#0D542B]"
+                                    :disabled="isEditingCanonicalQuestion"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white font-bold text-[#0D542B] focus:outline-none focus:ring-1 focus:ring-[#0D542B] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 >
                                     <option value="both">Keduanya (Kuesioner & Profil)</option>
                                     <option value="profil">Profil Alumni Saja</option>
@@ -2404,8 +2434,9 @@ const handleDeleteKuesioner = (k) => {
                             </label>
                             <select
                                 v-model="questionFormData.type"
+                                :disabled="isEditingCanonicalQuestion"
                                 @change="handleQuestionTypeChange"
-                                class="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#0D542B]"
+                                class="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#0D542B] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                             >
                                 <option v-for="(lbl, val) in univSelectableTypes" :key="val" :value="val">
                                     {{ lbl }}
@@ -2544,6 +2575,16 @@ const handleDeleteKuesioner = (k) => {
                     </div>
 
                     <form @submit.prevent="submitOptionForm" class="p-6 space-y-4 text-xs">
+                        <div
+                            v-if="isEditingCanonicalOption"
+                            class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-900 leading-relaxed"
+                        >
+                            <p class="font-bold">Opsi Instrumen Baku (Kode Terproteksi)</p>
+                            <p class="mt-0.5">
+                                Kode opsi pada pertanyaan kanonik dikunci untuk menjaga pemetaan skala Likert (1-5), percabangan, dan ekspor DIKTI. Anda dapat memperbarui label teks opsi.
+                            </p>
+                        </div>
+
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">
                                 Kode Opsi <span class="text-rose-600">*</span>
@@ -2551,7 +2592,8 @@ const handleDeleteKuesioner = (k) => {
                             <input
                                 type="text"
                                 v-model="optionFormData.code"
-                                class="w-full px-3 py-2 border rounded-lg text-xs font-mono font-bold focus:outline-none focus:ring-1 focus:ring-[#0D542B]"
+                                :disabled="isEditingCanonicalOption"
+                                class="w-full px-3 py-2 border rounded-lg text-xs font-mono font-bold focus:outline-none focus:ring-1 focus:ring-[#0D542B] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 :class="optionFormErrors.code ? 'border-rose-400 bg-rose-50/30' : 'border-gray-300'"
                             />
                             <p v-if="optionFormErrors.code" class="text-rose-600 text-[11px] mt-1 font-medium">
@@ -2594,6 +2636,36 @@ const handleDeleteKuesioner = (k) => {
                             </select>
                             <p class="text-[10px] text-gray-400 mt-1">
                                 Jika responden memilih opsi ini, kuesioner akan melompat langsung ke pertanyaan target.
+                            </p>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">
+                                Constraint Tampil Berdasarkan Status F8 (Opsional)
+                            </label>
+                            <div class="grid grid-cols-1 gap-1.5 bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-[11px]">
+                                <label
+                                    v-for="f8Opt in [
+                                        { code: '1', label: '(1) Bekerja (penuh waktu/paruh waktu)' },
+                                        { code: '3', label: '(3) Wiraswasta/wirausaha/pekerja lepas' },
+                                        { code: '4', label: '(4) Melanjutkan pendidikan' },
+                                        { code: '5', label: '(5) Tidak bekerja tetapi sedang mencari pekerjaan' },
+                                        { code: '2', label: '(2) Belum memungkinkan bekerja' },
+                                    ]"
+                                    :key="f8Opt.code"
+                                    class="flex items-center gap-2 cursor-pointer"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        :value="f8Opt.code"
+                                        v-model="optionFormData.syarat_tampil.F8"
+                                        class="rounded border-gray-300 text-[#0D542B]"
+                                    />
+                                    <span class="text-gray-700">{{ f8Opt.label }}</span>
+                                </label>
+                            </div>
+                            <p class="text-[10px] text-gray-400 mt-1">
+                                Kosongkan semua jika opsi tampil untuk seluruh status F8.
                             </p>
                         </div>
 

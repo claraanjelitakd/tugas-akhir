@@ -50,6 +50,11 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    /** Daftar master perguruan tinggi */
+    perguruanTinggis: {
+        type: Array,
+        default: () => [],
+    },
     /** Daftar database instansi/perusahaan */
     companies: {
         type: Array,
@@ -232,6 +237,7 @@ const scrollToBottom = () => {
                     :provinces="provinces"
                     :kabupatens="kabupatens"
                     :negaras="negaras"
+                    :perguruanTinggis="perguruanTinggis"
                     :companies="companies"
                     :alumniData="alumni"
                     :refOptions="refOptions"

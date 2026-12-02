@@ -23,11 +23,13 @@ class KuesionerOpsi extends Model
         'label_singkat',
         'nilai_skor',
         'lompat_ke_pertanyaan_id',
+        'syarat_tampil',
         'order',
     ];
 
     protected $casts = [
         'nilai_skor' => 'integer',
+        'syarat_tampil' => 'array',
         'order' => 'integer',
     ];
 

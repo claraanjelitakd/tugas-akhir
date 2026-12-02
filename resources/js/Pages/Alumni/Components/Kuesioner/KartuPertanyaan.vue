@@ -801,8 +801,9 @@ const stepNumberInput = (qId, delta) => {
                             </div>
                             <span v-else>{{ isF3BeforeGraduationOption(subpertanyaan, opt) ? getSplitDotsText(opt.option_text).before : opt.option_text }}</span>
 
+                            <!-- Untuk radio_input (seperti F301), tampilkan input angka pada opsi selain 'tidak mencari' -->
                             <div
-                                v-if="!getSplitDotsText(opt.option_text).hasDots && form.answers[subpertanyaan.id]?.selected === opt.option_text && isCustomOption(opt)"
+                                v-if="!getSplitDotsText(opt.option_text).hasDots && form.answers[subpertanyaan.id]?.selected === opt.option_text && (isCustomOption(opt) || (subpertanyaan.type === 'radio_input' && !opt.option_text.toLowerCase().includes('tidak mencari')))"
                                 class="w-full mt-2"
                                 @click.stop
                             >

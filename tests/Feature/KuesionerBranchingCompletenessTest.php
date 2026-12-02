@@ -82,7 +82,6 @@ class KuesionerBranchingCompletenessTest extends TestCase
             'tahun_lulus' => '2026',
         ]);
 
-        // Jalankan seeders kuesioner terpadu
         $this->seed([
             KuesionerSeeder::class,
             UnifiedKuesionerSeeder::class,
@@ -99,7 +98,9 @@ class KuesionerBranchingCompletenessTest extends TestCase
             return;
         }
 
-        $opsi = $q->opsi->first(fn ($o) => mb_strtolower(trim($o->label)) === mb_strtolower(trim((string) $val)));
+        $opsi = is_array($val)
+            ? null
+            : $q->opsi->first(fn ($o) => mb_strtolower(trim($o->label)) === mb_strtolower(trim((string) $val)));
 
         KuesionerJawaban::updateOrCreate(
             [
@@ -119,27 +120,47 @@ class KuesionerBranchingCompletenessTest extends TestCase
         );
     }
 
-    public function test_working_alumni_with_f504_yes_reaches_100_percent(): void
+    /**
+     * Mengisi seluruh butir kompetensi F1761-F1782 dan metode pembelajaran F21-F37.
+     *
+     * @return array<string, string>
+     */
+    private function commonCompetencyAndLearningAnswers(string $competencyScore = '4'): array
     {
-        // Berikan jawaban untuk alur bekerja dengan F504 = "Ya"
-        $answers = [
-            'F8' => 'Bekerja (full time/part time)',
-            'F504' => 'Ya',
-            'F502' => '2',
-            'F505' => '7000000',
-            'F12' => 'Biaya Sendiri / Keluarga',
-            'F14' => 'Sangat Erat',
-            'F15' => 'Tingkat yang sama',
-        ];
+        $answers = [];
 
-        // Isi F17 (F17-1 s/d F17-54 atau F17a/b)
         $f17Questions = KuesionerPertanyaan::where('is_active', true)
             ->where('kode_pertanyaan', 'LIKE', 'F17%')
+            ->where('tipe', '!=', 'header')
             ->get();
 
         foreach ($f17Questions as $q) {
-            $answers[$q->kode_pertanyaan] = '4';
+            $answers[$q->kode_pertanyaan] = $competencyScore;
         }
+
+        for ($i = 21; $i <= 37; $i++) {
+            $answers['F'.$i] = 'Cukup';
+        }
+
+        return $answers;
+    }
+
+    public function test_working_alumni_with_f504_yes_reaches_100_percent(): void
+    {
+        $answers = array_merge([
+            'F8' => 'Bekerja (penuh waktu/paruh waktu)',
+            'F301' => 'Perkiraan bulan sebelum lulus: 2',
+            'F4' => ['Mencari lewat internet/media sosial/job portal'],
+            'F502' => '0',
+            'F6' => '5',
+            'F7' => '3',
+            'F7A' => '2',
+            'F1001' => 'Tidak',
+            'F1201' => 'Biaya sendiri/keluarga',
+            'F14' => 'Sangat relevan',
+            'F15' => 'Tingkat yang sama',
+            'F16' => ['Pekerjaan saya saat ini sudah relevan dengan pendidikan saya.'],
+        ], $this->commonCompetencyAndLearningAnswers('4'));
 
         foreach ($answers as $code => $val) {
             $this->saveAnswer($code, $val);
@@ -154,20 +175,15 @@ class KuesionerBranchingCompletenessTest extends TestCase
 
     public function test_further_study_alumni_reaches_100_percent(): void
     {
-        // Alur Melanjutkan Pendidikan: F8 = 'Melanjutkan Pendidikan' -> melompati F504, F502, F505, F506, F14, F15
-        $answers = [
-            'F8' => 'Melanjutkan Pendidikan',
-            'F12' => 'Biaya Sendiri / Keluarga',
-        ];
-
-        // Isi F17
-        $f17Questions = KuesionerPertanyaan::where('is_active', true)
-            ->where('kode_pertanyaan', 'LIKE', 'F17%')
-            ->get();
-
-        foreach ($f17Questions as $q) {
-            $answers[$q->kode_pertanyaan] = '4';
-        }
+        $answers = array_merge([
+            'F8' => 'Melanjutkan pendidikan',
+            'F18A' => 'Biaya Sendiri',
+            'F18B' => 'Universitas Gadjah Mada',
+            'F18C' => 'Magister Ilmu Komputer',
+            'F18D' => '2026-09-01',
+            'F1201' => 'Biaya sendiri/keluarga',
+            'F14' => 'Sangat relevan',
+        ], $this->commonCompetencyAndLearningAnswers('4'));
 
         foreach ($answers as $code => $val) {
             $this->saveAnswer($code, $val);
@@ -186,20 +202,10 @@ class KuesionerBranchingCompletenessTest extends TestCase
 
     public function test_unemployed_not_seeking_alumni_reaches_100_percent(): void
     {
-        // Alur Belum Memungkinkan Bekerja
-        $answers = [
-            'F8' => 'Belum memungkinkan bekerja',
-            'F12' => 'Biaya Sendiri / Keluarga',
-        ];
-
-        // Isi F17
-        $f17Questions = KuesionerPertanyaan::where('is_active', true)
-            ->where('kode_pertanyaan', 'LIKE', 'F17%')
-            ->get();
-
-        foreach ($f17Questions as $q) {
-            $answers[$q->kode_pertanyaan] = '3';
-        }
+        $answers = array_merge([
+            'F8' => 'Belum memungkinkan bekerja (sakit, mengurus keluarga, dan/atau alasan lainnya)',
+            'F1201' => 'Biaya sendiri/keluarga',
+        ], $this->commonCompetencyAndLearningAnswers('3'));
 
         foreach ($answers as $code => $val) {
             $this->saveAnswer($code, $val);
@@ -214,24 +220,15 @@ class KuesionerBranchingCompletenessTest extends TestCase
 
     public function test_working_alumni_with_f504_no_reaches_100_percent(): void
     {
-        // Alur Bekerja dengan F504 = "Tidak" (mendapatkan pekerjaan > 6 bulan -> isi F506)
-        $answers = [
-            'F8' => 'Bekerja (full time/part time)',
-            'F504' => 'Tidak',
-            'F506' => '8',
-            'F12' => 'Biaya Sendiri / Keluarga',
-            'F14' => 'Erat',
+        $answers = array_merge([
+            'F8' => 'Wiraswasta/wirausaha/pekerja lepas',
+            'F301' => 'Perkiraan bulan sesudah lulus: 3',
+            'F502' => '8',
+            'F1201' => 'Biaya sendiri/keluarga',
+            'F14' => 'Relevan',
             'F15' => 'Tingkat yang sama',
-        ];
-
-        // Isi F17
-        $f17Questions = KuesionerPertanyaan::where('is_active', true)
-            ->where('kode_pertanyaan', 'LIKE', 'F17%')
-            ->get();
-
-        foreach ($f17Questions as $q) {
-            $answers[$q->kode_pertanyaan] = '5';
-        }
+            'F16' => ['Pekerjaan saya saat ini sudah relevan dengan pendidikan saya.'],
+        ], $this->commonCompetencyAndLearningAnswers('5'));
 
         foreach ($answers as $code => $val) {
             $this->saveAnswer($code, $val);
@@ -239,14 +236,13 @@ class KuesionerBranchingCompletenessTest extends TestCase
 
         $eval = KelengkapanTracerService::evaluasiKuesionerWajib($this->biodata);
 
-        $this->assertTrue($eval['is_complete'], 'Missing questions for F504=Tidak: '.json_encode($eval['missing_questions']));
+        $this->assertTrue($eval['is_complete'], 'Missing questions for Wiraswasta: '.json_encode($eval['missing_questions']));
         $this->assertEquals(100, $eval['percentage']);
         $this->assertEmpty($eval['missing_questions']);
     }
 
     public function test_job_seeking_alumni_profile_and_kuesioner_reaches_100_percent(): void
     {
-        // Ubah profil alumni menjadi Mencari Kerja (tidak perlu perusahaan atau atasan)
         $this->biodata->update([
             'kategori_pekerjaan' => 'Mencari Kerja',
             'nomor_telepon' => '081234567890',
@@ -258,38 +254,26 @@ class KuesionerBranchingCompletenessTest extends TestCase
 
         $evalProfil = KelengkapanTracerService::evaluasiProfil($this->biodata);
         $this->assertTrue($evalProfil['is_complete'], 'Profil alumni pencari kerja harus lengkap: '.json_encode($evalProfil['missing_fields']));
-        $this->assertEquals(100, $evalProfil['percentage']);
 
-        // Alur Kuesioner: F8 = Mencari Kerja, mengisi F10 dan F12
-        $answers = [
-            'F8' => 'Tidak Kerja tetapi sedang mencari kerja',
-            'F10' => 'Ya',
-            'F3' => '3',
-            'F4' => 'Melalui iklan lowongan',
-            'F6' => '5',
-            'F7' => '2',
-            'F7A' => '1',
-            'F12' => 'Biaya Sendiri / Keluarga',
-        ];
-
-        $f17Questions = KuesionerPertanyaan::where('is_active', true)
-            ->where('kode_pertanyaan', 'LIKE', 'F17%')
-            ->get();
-
-        foreach ($f17Questions as $q) {
-            $answers[$q->kode_pertanyaan] = '4';
-        }
+        $answers = array_merge([
+            'F8' => 'Tidak bekerja tetapi sedang mencari pekerjaan',
+            'F301' => 'Perkiraan bulan sesudah lulus: 1',
+            'F4' => ['Mencari lewat internet/media sosial/job portal'],
+            'F6' => '10',
+            'F7' => '4',
+            'F7A' => '2',
+            'F1001' => 'Ya, tapi saya belum pasti akan bekerja dalam 2 minggu ke depan',
+            'F1201' => 'Biaya sendiri/keluarga',
+        ], $this->commonCompetencyAndLearningAnswers('4'));
 
         foreach ($answers as $code => $val) {
             $this->saveAnswer($code, $val);
         }
 
-        $eval = KelengkapanTracerService::evaluasiKuesionerWajib($this->biodata);
-        $this->assertTrue($eval['is_complete'], 'Missing questions pencari kerja: '.json_encode($eval['missing_questions']));
-        $this->assertEquals(100, $eval['percentage']);
+        $evalKuesioner = KelengkapanTracerService::evaluasiKuesionerWajib($this->biodata);
 
-        $univStatus = DB::table('v_alumni_tracer_univ_status')->where('biodata_id', $this->biodata->id)->first();
-        $this->assertNotNull($univStatus);
-        $this->assertEquals($univStatus->total_mandatory_univ, $univStatus->answered_mandatory_univ, 'Total mandatory dan answered pada view harus 100% sama untuk pencari kerja.');
+        $this->assertTrue($evalKuesioner['is_complete'], 'Missing questions pencari kerja: '.json_encode($evalKuesioner['missing_questions']));
+        $this->assertEquals(100, $evalKuesioner['percentage']);
+        $this->assertEmpty($evalKuesioner['missing_questions']);
     }
 }

@@ -45,20 +45,20 @@ const validResponses = computed(() => props.chart?.summary?.answered_count || re
 // -----------------------------------------------------------------------------
 const getScaleLevel = (label) => {
     const l = String(label || '').toLowerCase().trim();
-    if (l.includes('sangat erat')) return 5;
-    if (l === 'erat' || (l.includes('erat') && !l.includes('kurang') && !l.includes('cukup') && !l.includes('tidak'))) return 4;
-    if (l.includes('cukup')) return 3;
+    if (l.includes('sangat relevan') || l.includes('sangat erat')) return 5;
     if (l.includes('kurang')) return 2;
+    if (l.includes('cukup')) return 3;
     if (l.includes('tidak')) return 1;
+    if (l === 'relevan' || l.includes('relevan') || l === 'erat' || l.includes('erat')) return 4;
     return 3;
 };
 
 const scaleDescriptions = {
-    1: 'Tidak Sama Sekali',
-    2: 'Kurang Erat',
-    3: 'Cukup Erat',
-    4: 'Erat',
-    5: 'Sangat Erat',
+    1: 'Tidak Relevan',
+    2: 'Kurang Relevan',
+    3: 'Cukup Relevan',
+    4: 'Relevan',
+    5: 'Sangat Relevan',
 };
 
 const scaleColors = {
@@ -342,11 +342,11 @@ const stackedTable = computed(() => ({
     columns: [
         { key: 'prodi', label: 'Program Studi' },
         { key: 'total', label: 'Total Alumni (n)', align: 'right' },
-        { key: 'sangat_erat', label: 'Sangat Erat (5)', align: 'right' },
-        { key: 'erat', label: 'Erat (4)', align: 'right' },
-        { key: 'cukup', label: 'Cukup Erat (3)', align: 'right' },
-        { key: 'kurang', label: 'Kurang Erat (2)', align: 'right' },
-        { key: 'tidak', label: 'Tidak Sama Sekali (1)', align: 'right' },
+        { key: 'sangat_erat', label: 'Sangat Relevan (5)', align: 'right' },
+        { key: 'erat', label: 'Relevan (4)', align: 'right' },
+        { key: 'cukup', label: 'Cukup Relevan (3)', align: 'right' },
+        { key: 'kurang', label: 'Kurang Relevan (2)', align: 'right' },
+        { key: 'tidak', label: 'Tidak Relevan (1)', align: 'right' },
     ],
     rows: prodis.value.map((prodi) => {
         if (prodiSeries.value.length > 0) {
@@ -590,11 +590,9 @@ const heatmapTable = computed(() => {
 const prodiMatchLineData = computed(() => {
     if (props.chart?.prodi_series) {
         return props.chart.prodi_series.map((item) => {
-            const sangatErat = item.items?.find((i) => String(i.label).toLowerCase().includes('sangat erat'))?.count || 0;
-            const erat = item.items?.find((i) => {
-                const l = String(i.label).toLowerCase();
-                return l === 'erat' || (l.includes('erat') && !l.includes('kurang') && !l.includes('cukup') && !l.includes('tidak') && !l.includes('sangat'));
-            })?.count || 0;
+            // Gunakan getScaleLevel agar label baru (Relevan) maupun lama (Erat) terhitung seragam
+            const sangatErat = item.items?.filter((i) => getScaleLevel(i.label) === 5).reduce((s, i) => s + Number(i.count || 0), 0) || 0;
+            const erat = item.items?.filter((i) => getScaleLevel(i.label) === 4).reduce((s, i) => s + Number(i.count || 0), 0) || 0;
             const matchCount = Number(item.match_count ?? (sangatErat + erat));
             const total = Number(item.total || 0);
             const percentage = Number(item.match_percentage ?? (total > 0 ? Number(((matchCount / total) * 100).toFixed(1)) : 0));
@@ -614,11 +612,8 @@ const prodiMatchLineData = computed(() => {
     return prodis.value.map((prodi) => {
         const rows = records.value.filter((r) => (r.nama_prodi || 'Tanpa prodi') === prodi);
         const total = rows.length;
-        const sangatErat = rows.filter((r) => String(recordCategory(r) || '').toLowerCase().includes('sangat erat')).length;
-        const erat = rows.filter((r) => {
-            const ans = String(recordCategory(r) || '').toLowerCase();
-            return ans === 'erat' || (ans.includes('erat') && !ans.includes('kurang') && !ans.includes('cukup') && !ans.includes('tidak') && !ans.includes('sangat'));
-        }).length;
+        const sangatErat = rows.filter((r) => getScaleLevel(recordCategory(r)) === 5).length;
+        const erat = rows.filter((r) => getScaleLevel(recordCategory(r)) === 4).length;
         const matches = sangatErat + erat;
         const percentage = total > 0 ? Number(((matches / total) * 100).toFixed(1)) : 0;
         return {
@@ -694,8 +689,8 @@ const lineMatchOption = computed(() => {
 const lineMatchTable = computed(() => ({
     columns: [
         { key: 'prodi', label: 'Program Studi' },
-        { key: 'sangatEratDisplay', label: 'Sangat Erat (n)', align: 'right' },
-        { key: 'eratDisplay', label: 'Erat (n)', align: 'right' },
+        { key: 'sangatEratDisplay', label: 'Sangat Relevan (n)', align: 'right' },
+        { key: 'eratDisplay', label: 'Relevan (n)', align: 'right' },
         { key: 'countDisplay', label: 'Total Selaras (n)', align: 'right' },
         { key: 'totalDisplay', label: 'Responden (N)', align: 'right' },
         { key: 'formula', label: 'Rumus Kalkulasi', align: 'center' },

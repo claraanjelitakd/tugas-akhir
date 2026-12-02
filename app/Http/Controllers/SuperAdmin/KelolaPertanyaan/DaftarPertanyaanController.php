@@ -8,6 +8,7 @@ use App\Models\KuesionerPertanyaan;
 use App\Models\KuesionerSection;
 use App\Models\KuesionerSectionPertanyaan;
 use App\Models\Prodi;
+use App\Services\Kuesioner\CanonicalQuestionRegistry;
 use App\Services\Kuesioner\KelengkapanTracerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -110,6 +111,7 @@ class DaftarPertanyaanController extends Controller
                     'code' => $o->kode_opsi ?: $p->kode_pertanyaan.'-'.str_pad((string) $o->order, 2, '0', STR_PAD_LEFT),
                     'option_text' => $o->label,
                     'jump_to' => $o->lompat_ke_pertanyaan_id,
+                    'syarat_tampil' => $o->syarat_tampil,
                     'order' => (int) $o->order,
                 ])->values(),
             ];
@@ -220,6 +222,7 @@ class DaftarPertanyaanController extends Controller
             'availableJumpTargets' => $availableJumpTargets,
             'targetQuestionMap' => $targetQuestionMap,
             'profileManagedCodes' => $profileCodes,
+            'canonicalCodes' => CanonicalQuestionRegistry::allCodes(),
             'bankQuestions' => $bankQuestions,
             'initialTab' => $request->query('tab', 'sections'),
             'stats' => [

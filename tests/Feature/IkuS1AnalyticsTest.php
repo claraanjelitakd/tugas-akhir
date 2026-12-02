@@ -148,9 +148,8 @@ class IkuS1AnalyticsTest extends TestCase
         ]);
         $section = KuesionerSection::create(['kode_section' => 'IKU-S1-TEST', 'target' => 'univ', 'judul' => 'IKU S1']);
 
-        $this->answer($employee, $section, 'F504', 'Tidak');
-        $this->answer($employee, $section, 'F506', '2');
-        $this->answer($student, $section, 'F18d', '2025-09-01');
+        $this->answer($employee, $section, 'F502', '2');
+        $this->answer($student, $section, 'F18D', '2025-09-01');
 
         $chart = app(TracerAnalyticsService::class)->buildUniversityChart('iku_s1_outcomes', 'ALL', 2026);
 
@@ -200,11 +199,9 @@ class IkuS1AnalyticsTest extends TestCase
         $entrepreneur->update(['posisi_jabatan' => 'Founder & Owner']);
         $section = KuesionerSection::create(['kode_section' => 'IKU-S1-ROLE', 'target' => 'univ', 'judul' => 'IKU S1 Role']);
 
-        $this->answer($employee, $section, 'F504', 'Tidak');
-        $this->answer($employee, $section, 'F506', '2');
-        $this->answer($employee, $section, 'F18d', '4');
-        $this->answer($entrepreneur, $section, 'F504', 'Tidak');
-        $this->answer($entrepreneur, $section, 'F506', '2');
+        $this->answer($employee, $section, 'F502', '2');
+        $this->answer($employee, $section, 'F18D', '4');
+        $this->answer($entrepreneur, $section, 'F502', '2');
 
         $chart = app(TracerAnalyticsService::class)->buildUniversityChart('iku_s1_outcomes', 'ALL', 2026);
         $employeeRecord = collect($chart['chart']['records'])->firstWhere('nim', $employee->nim);
@@ -254,8 +251,7 @@ class IkuS1AnalyticsTest extends TestCase
         ]);
         $section = KuesionerSection::create(['kode_section' => 'IKU-S1-COMBINED', 'target' => 'univ', 'judul' => 'IKU S1 Combined']);
 
-        $this->answer($employee, $section, 'F504', 'Tidak');
-        $this->answer($employee, $section, 'F506', '2');
+        $this->answer($employee, $section, 'F502', '2');
 
         $chart = app(TracerAnalyticsService::class)->buildUniversityChart('iku_s1_outcomes', 'ALL', 2026);
         $record = collect($chart['chart']['records'])->firstWhere('nim', $employee->nim);
@@ -291,8 +287,7 @@ class IkuS1AnalyticsTest extends TestCase
         ]);
         $section = KuesionerSection::create(['kode_section' => 'IKU-S1-STUDY-WORK', 'target' => 'univ', 'judul' => 'IKU S1 Study Work']);
 
-        $this->answer($student, $section, 'F504', 'Tidak');
-        $this->answer($student, $section, 'F506', '2');
+        $this->answer($student, $section, 'F502', '2');
 
         $chart = app(TracerAnalyticsService::class)->buildUniversityChart('iku_s1_outcomes', 'ALL', 2026);
         $record = collect($chart['chart']['records'])->firstWhere('nim', $student->nim);
@@ -322,8 +317,7 @@ class IkuS1AnalyticsTest extends TestCase
         ]);
         $section = KuesionerSection::create(['kode_section' => 'IKU-S1-FREELANCE', 'target' => 'univ', 'judul' => 'IKU S1 Freelancer']);
 
-        $this->answer($freelancer, $section, 'F504', 'Tidak');
-        $this->answer($freelancer, $section, 'F506', '2');
+        $this->answer($freelancer, $section, 'F502', '2');
 
         $chart = app(TracerAnalyticsService::class)->buildUniversityChart('iku_s1_ump_weighted', '2025', 2026);
         $record = $chart['chart']['records'][0];
@@ -353,8 +347,8 @@ class IkuS1AnalyticsTest extends TestCase
         DataAkademik::where('nim', '11220008')->update(['angkatan_masuk' => 2023, 'tanggal_lulus' => '2026-08-20']);
 
         $section = KuesionerSection::create(['kode_section' => 'IKU-S1-STUDY', 'target' => 'univ', 'judul' => 'IKU S1 Study']);
-        $this->answer($studentAfter, $section, 'F18d', '2026-08-01');
-        $this->answer($studentBefore, $section, 'F18d', '2026-08-01');
+        $this->answer($studentAfter, $section, 'F18D', '2026-08-01');
+        $this->answer($studentBefore, $section, 'F18D', '2026-08-01');
 
         $aeeFiltered = app(TracerAnalyticsService::class)->buildUniversityChart('iku_s1_aee', '2026', 2026, null, '2022');
         $this->assertSame(['ALL', '2023', '2022'], $aeeFiltered['filters']['available_angkatan']);

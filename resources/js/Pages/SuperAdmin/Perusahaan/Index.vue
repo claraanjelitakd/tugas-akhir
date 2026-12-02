@@ -1062,7 +1062,8 @@ const handleVerificationAction = (company, event) => {
 <template>
     <Head :title="pageTitle" />
 
-    <div class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans flex min-w-[1280px]">
+    <!-- Hapus min-w-[1280px] agar halaman responsif dan tabel dapat digeser horizontal di viewport sempit -->
+    <div class="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans flex">
         <!-- Sidebar Resmi Super Admin -->
         <AdminFakultasSidebar v-if="isFaculty" :user="user" :fakultas="fakultas" />
         <AdminProdiSidebar v-else-if="isProdi" :user="user" :prodi="prodi" />

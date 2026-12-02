@@ -9,6 +9,7 @@ use App\Models\KuesionerOpsi;
 use App\Models\KuesionerPertanyaan;
 use App\Models\LogActivity;
 use App\Models\Perusahaan;
+use App\Models\RefPerguruanTinggi;
 use App\Services\Kuesioner\KuesionerSyncService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -102,9 +103,13 @@ class AdminAlumniProfileService
             'bidang_pekerjaan' => $summary?->bidang_pekerjaan ?? ($alumni->bidang_pekerjaan ?? ''),
             'divisi' => $summary?->divisi ?? ($alumni->divisi ?? ''),
             'posisi_wiraswasta' => $summary?->posisi_wiraswasta ?? ($alumni->posisi_wiraswasta ?? ''),
+            'wiraswasta_berizin' => $alumni->wiraswasta_berizin ?? '',
             'pendidikan_tingkat' => $summary?->pendidikan_tingkat ?? ($alumni->pendidikan_tingkat ?? ''),
             'perguruan_tinggi' => $summary?->perguruan_tinggi ?? ($alumni->perguruan_tinggi ?? ''),
             'pendidikan_prodi' => $summary?->pendidikan_prodi ?? ($alumni->pendidikan_prodi ?? ''),
+            'studi_kode_negara' => $alumni->studi_kode_negara ?? 'ID',
+            'studi_kode_provinsi' => $alumni->studi_kode_provinsi ?? '',
+            'studi_kode_kabupaten' => $alumni->studi_kode_kabupaten ?? '',
             'gaji' => ($summary?->gaji !== null) ? (int) $summary->gaji : (($alumni->gaji !== null) ? (int) $alumni->gaji : ''),
             'jenis_pekerjaan' => $summary?->jenis_pekerjaan ?? ($alumni->jenis_pekerjaan ?? ''),
             'zipcode' => $summary?->kode_pos ?? ($alumni->zipcode ?? ''),
@@ -161,6 +166,16 @@ class AdminAlumniProfileService
      *
      * @return array<string, array<int, array<string, mixed>>>
      */
+    /**
+     * Mengambil daftar master perguruan tinggi aktif beserta relasi wilayahnya untuk dropdown F18B.
+     */
+    public static function getPerguruanTinggis()
+    {
+        return RefPerguruanTinggi::where('is_active', true)
+            ->orderBy('nama_pt')
+            ->get(['id', 'kode_pt', 'nama_pt', 'singkatan', 'kode_negara', 'kode_provinsi', 'kode_kabupaten']);
+    }
+
     public static function getRefOptions(): array
     {
         // Ambil opsi secara dinamis berdasarkan tampil_di, bukan daftar kode hardcoded
@@ -226,7 +241,7 @@ class AdminAlumniProfileService
             'kode_kabupaten', 'kode_provinsi', 'kode_pos',
             'instagram_url', 'facebook_url', 'linkedin_url', 'linkedin_username',
             'skills', 'experience',
-            'kategori_pekerjaan', 'posisi_jabatan', 'posisi_wiraswasta', 'posisi_wiraswasta_lainnya',
+            'kategori_pekerjaan', 'posisi_jabatan', 'posisi_wiraswasta', 'posisi_wiraswasta_lainnya', 'wiraswasta_berizin',
             'bidang_pekerjaan', 'bidang_pekerjaan_lainnya', 'divisi',
             'pendidikan_tingkat', 'perguruan_tinggi', 'pendidikan_prodi',
             'gaji', 'jenis_pekerjaan',
@@ -363,6 +378,7 @@ class AdminAlumniProfileService
         $kategoriPekerjaan = self::nullableInput($data, 'kategori_pekerjaan', $biodata->kategori_pekerjaan);
         $posisiJabatan = self::nullableInput($data, 'posisi_jabatan', $biodata->posisi_jabatan);
         $posisiWiraswasta = self::nullableInput($data, 'posisi_wiraswasta', $biodata->posisi_wiraswasta);
+        $wiraswastaBerizin = self::nullableInput($data, 'wiraswasta_berizin', $biodata->wiraswasta_berizin);
         if ($posisiWiraswasta && str_contains(strtolower($posisiWiraswasta), 'lainnya') && ! empty($data['posisi_wiraswasta_lainnya'])) {
             $posisiWiraswasta = $data['posisi_wiraswasta_lainnya'];
         }
@@ -377,14 +393,17 @@ class AdminAlumniProfileService
 
         if ($kategoriPekerjaanProvided && $kategoriPekerjaan === 'Pekerja') {
             $posisiWiraswasta = null;
+            $wiraswastaBerizin = null;
         } elseif ($kategoriPekerjaanProvided && $kategoriPekerjaan === 'Wiraswasta') {
             $posisiJabatan = null;
         } elseif ($kategoriPekerjaanProvided && $kategoriPekerjaan === 'Melanjutkan Pendidikan') {
             $posisiJabatan = null;
             $posisiWiraswasta = null;
+            $wiraswastaBerizin = null;
         } elseif ($isNonWorkingCategory) {
             $posisiJabatan = null;
             $posisiWiraswasta = null;
+            $wiraswastaBerizin = null;
             $bidangPekerjaan = null;
         }
 
@@ -490,6 +509,7 @@ class AdminAlumniProfileService
             'bidang_pekerjaan' => $bidangPekerjaan,
             'divisi' => $divisi,
             'posisi_wiraswasta' => $posisiWiraswasta,
+            'wiraswasta_berizin' => $wiraswastaBerizin,
             'pendidikan_tingkat' => self::nullableInput($data, 'pendidikan_tingkat', $biodata->pendidikan_tingkat),
             'perguruan_tinggi' => self::nullableInput($data, 'perguruan_tinggi', $biodata->perguruan_tinggi),
             'pendidikan_prodi' => self::nullableInput($data, 'pendidikan_prodi', $biodata->pendidikan_prodi),

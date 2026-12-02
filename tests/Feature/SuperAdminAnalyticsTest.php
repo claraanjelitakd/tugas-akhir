@@ -193,8 +193,8 @@ class SuperAdminAnalyticsTest extends TestCase
             'nomor_telepon' => '081234567812',
             'email_pribadi' => 'excluded@example.test',
         ]);
-        $this->insertUnifiedAnswer($includedBiodata->id, 'F3', 'Kapan mulai mencari pekerjaan?', 'Sebelum lulus', null, $year);
-        $this->insertUnifiedAnswer($excludedBiodata->id, 'F3', 'Kapan mulai mencari pekerjaan?', 'Setelah lulus', null, $year);
+        $this->insertUnifiedAnswer($includedBiodata->id, 'F301', 'Kapan mulai mencari pekerjaan?', 'Sebelum lulus', null, $year);
+        $this->insertUnifiedAnswer($excludedBiodata->id, 'F301', 'Kapan mulai mencari pekerjaan?', 'Setelah lulus', null, $year);
 
         $analytics = app(TracerAnalyticsService::class)
             ->buildUniversityChart('response_rate', (string) $year, null, $includedProdi->kode_prodi);
@@ -357,15 +357,15 @@ class SuperAdminAnalyticsTest extends TestCase
             'email_pribadi' => 'analytics-latest-answer@example.test',
         ]);
 
-        $this->insertUnifiedAnswer($biodata->id, 'F3', 'Kapan mulai mencari pekerjaan?', 'Sebelum lulus');
-        $question = KuesionerPertanyaan::where('kode_pertanyaan', 'F3')->firstOrFail();
+        $this->insertUnifiedAnswer($biodata->id, 'F301', 'Kapan mulai mencari pekerjaan?', 'Sebelum lulus');
+        $question = KuesionerPertanyaan::where('kode_pertanyaan', 'F301')->firstOrFail();
         $section = KuesionerSection::where('target', 'univ')->firstOrFail();
         KuesionerJawaban::create([
             'responden_type' => 'alumni',
             'biodata_id' => $biodata->id,
             'section_id' => $section->id,
             'pertanyaan_id' => $question->id,
-            'kode_pertanyaan' => 'F3',
+            'kode_pertanyaan' => 'F301',
             'jawaban_teks' => 'Setelah lulus',
         ]);
 
@@ -409,7 +409,7 @@ class SuperAdminAnalyticsTest extends TestCase
 
         $this->insertUnifiedAnswer(
             $biodata->id,
-            'F3',
+            'F301',
             'Kapan mulai mencari pekerjaan?',
             'Setelah lulus ... bulan: 3',
         );
@@ -493,10 +493,10 @@ class SuperAdminAnalyticsTest extends TestCase
             'kode_prodi' => $prodi->kode_prodi,
             'email_pribadi' => $user->email,
         ]);
-        $questionId = $this->insertUnifiedQuestion('F10', 'Keaktifan mencari kerja', 'radio');
+        $questionId = $this->insertUnifiedQuestion('F1001', 'Keaktifan mencari kerja', 'radio');
         KuesionerOpsi::create(['pertanyaan_id' => $questionId, 'kode_opsi' => 'F1001', 'label' => 'Tidak', 'order' => 1]);
         KuesionerOpsi::create(['pertanyaan_id' => $questionId, 'kode_opsi' => 'F1005', 'label' => 'Lainnya', 'order' => 5]);
-        $this->insertUnifiedAnswer($biodata->id, 'F10', 'Keaktifan mencari kerja', 'Lainnya: Menunggu rekrutmen ASN', null, now()->year);
+        $this->insertUnifiedAnswer($biodata->id, 'F1001', 'Keaktifan mencari kerja', 'Lainnya: Menunggu rekrutmen ASN', null, now()->year);
 
         $chart = app(TracerAnalyticsService::class)->buildUniversityChart('job_search_activity', (string) now()->year)['chart'];
 
@@ -539,10 +539,10 @@ class SuperAdminAnalyticsTest extends TestCase
             'perusahaan_id' => $company->id,
             'email_pribadi' => $user->email,
         ]);
-        $questionId = $this->insertUnifiedQuestion('F11', 'Jenis tempat kerja', 'radio');
+        $questionId = $this->insertUnifiedQuestion('F1101', 'Jenis tempat kerja', 'radio');
         KuesionerOpsi::create(['pertanyaan_id' => $questionId, 'kode_opsi' => 'F1101', 'label' => 'Perusahaan swasta', 'order' => 1]);
         KuesionerOpsi::create(['pertanyaan_id' => $questionId, 'kode_opsi' => 'F1105', 'label' => 'Lainnya', 'order' => 5]);
-        $this->insertUnifiedAnswer($biodata->id, 'F11', 'Jenis tempat kerja', 'Lainnya', null, now()->year);
+        $this->insertUnifiedAnswer($biodata->id, 'F1101', 'Jenis tempat kerja', 'Lainnya', null, now()->year);
 
         $chart = app(TracerAnalyticsService::class)->buildUniversityChart('workplace_type', (string) now()->year)['chart'];
 
@@ -604,7 +604,7 @@ class SuperAdminAnalyticsTest extends TestCase
             'nomor_telepon' => '081234567899',
             'email_pribadi' => 'analytics-response-rate@example.test',
         ]);
-        $this->insertUnifiedAnswer($biodata->id, 'F3', 'Kapan mulai mencari pekerjaan?', 'Sebelum lulus');
+        $this->insertUnifiedAnswer($biodata->id, 'F301', 'Kapan mulai mencari pekerjaan?', 'Sebelum lulus');
 
         $chart = app(TracerAnalyticsService::class)
             ->buildUniversityChart('response_rate', (string) now()->year);
@@ -647,8 +647,8 @@ class SuperAdminAnalyticsTest extends TestCase
             'nomor_telepon' => '081234567891',
             'email_pribadi' => 'analytics-tracer-answer@example.test',
         ]);
-        $this->insertUnifiedAnswer($biodata->id, 'F3', 'Kapan mulai mencari pekerjaan?', 'Sebelum lulus');
-        $this->insertUnifiedAnswer($biodata->id, 'F18b', 'Perguruan tinggi studi lanjut', 'Universitas Gadjah Mada', ['degree' => 'S2']);
+        $this->insertUnifiedAnswer($biodata->id, 'F301', 'Kapan mulai mencari pekerjaan?', 'Sebelum lulus');
+        $this->insertUnifiedAnswer($biodata->id, 'F18B', 'Perguruan tinggi studi lanjut', 'Universitas Gadjah Mada', ['degree' => 'S2']);
 
         $chart = app(TracerAnalyticsService::class)
             ->buildUniversityChart('job_search_start', (string) now()->year);
@@ -700,7 +700,6 @@ class SuperAdminAnalyticsTest extends TestCase
 
         foreach ([
             'F502' => '2',
-            'F504' => 'Ya',
             'F8' => 'Bekerja (full time/part time)',
             'F14' => 'Erat',
             'F15' => 'Tingkat yang sama',
@@ -744,7 +743,7 @@ class SuperAdminAnalyticsTest extends TestCase
         $this->assertSame(1, $employment['chart']['summary']['answered_count']);
         $this->assertSame('Bekerja', $employment['chart']['series'][0]['label']);
         $this->assertSame(2, $fieldAlignment['chart']['summary']['answered_count']);
-        $this->assertEqualsCanonicalizing(['Erat', 'Kurang erat'], array_column($fieldAlignment['chart']['series'], 'label'));
+        $this->assertEqualsCanonicalizing(['Relevan', 'Kurang relevan'], array_column($fieldAlignment['chart']['series'], 'label'));
         $this->assertSame(1, $educationAlignment['chart']['summary']['answered_count']);
         $this->assertSame('Tingkat yang sama', $educationAlignment['chart']['series'][0]['label']);
     }

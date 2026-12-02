@@ -140,14 +140,29 @@ class SimpanPertanyaanController extends Controller
         $submittedCode = trim($validated['kode_pertanyaan']);
         $currentCode = trim((string) $pertanyaan->kode_pertanyaan);
 
-        // Kode pertanyaan kanonik terhubung langsung ke analitik, view database, dan modul profil sehingga kodenya tidak boleh diubah.
-        if (CanonicalQuestionRegistry::isCanonicalCode($currentCode) && strtoupper($submittedCode) !== strtoupper($currentCode)) {
+        // Kode, tipe input, dan lokasi tampil pertanyaan kanonik dikunci agar tidak merusak mapping analitik, view SQL, dan percabangan F8.
+        if (CanonicalQuestionRegistry::isCanonicalCode($currentCode)) {
             $description = CanonicalQuestionRegistry::describe($currentCode);
             $detail = $description ? " ({$description})" : '';
 
-            return redirect()->back()->withErrors([
-                'kode_pertanyaan' => "Kode pertanyaan kanonik [{$currentCode}]{$detail} tidak dapat diubah karena terhubung langsung ke sistem analitik dan modul profil.",
-            ]);
+            if (strtoupper($submittedCode) !== strtoupper($currentCode)) {
+                return redirect()->back()->withErrors([
+                    'kode_pertanyaan' => "Kode pertanyaan kanonik [{$currentCode}]{$detail} tidak dapat diubah karena terhubung langsung ke sistem analitik dan modul profil.",
+                ]);
+            }
+
+            if ($validated['type'] !== $pertanyaan->tipe) {
+                return redirect()->back()->withErrors([
+                    'type' => "Tipe input pertanyaan kanonik [{$currentCode}]{$detail} dikunci agar format jawaban dan skala analitik tetap konsisten.",
+                ]);
+            }
+
+            $existingSp = KuesionerSectionPertanyaan::where('pertanyaan_id', $pertanyaan->id)->first();
+            if ($existingSp && array_key_exists('tampil_di', $validated) && $validated['tampil_di'] !== null && $validated['tampil_di'] !== $existingSp->tampil_di) {
+                return redirect()->back()->withErrors([
+                    'tampil_di' => "Lokasi tampil pertanyaan kanonik [{$currentCode}]{$detail} dikunci agar perhitungan kelengkapan dan view database tetap akurat.",
+                ]);
+            }
         }
 
         $sectionId = (int) $validated['section_id'];

@@ -191,10 +191,10 @@ SELECT
         biodata.kategori_pekerjaan,
         (SELECT answer.jawaban_teks FROM kuesioner_jawaban AS answer WHERE answer.biodata_id = biodata.id AND answer.responden_type = 'alumni' AND answer.kode_pertanyaan = 'F8' ORDER BY answer.id DESC LIMIT 1)
     ) AS status_karier,
-    (SELECT answer.jawaban_teks FROM kuesioner_jawaban AS answer WHERE answer.biodata_id = biodata.id AND answer.responden_type = 'alumni' AND answer.kode_pertanyaan = 'F504' ORDER BY answer.id DESC LIMIT 1) AS bekerja_sebelum_lulus,
+    NULL AS bekerja_sebelum_lulus,
     (SELECT answer.jawaban_teks FROM kuesioner_jawaban AS answer WHERE answer.biodata_id = biodata.id AND answer.responden_type = 'alumni' AND answer.kode_pertanyaan = 'F502' ORDER BY answer.id DESC LIMIT 1) AS bulan_sebelum_lulus,
-    (SELECT answer.jawaban_teks FROM kuesioner_jawaban AS answer WHERE answer.biodata_id = biodata.id AND answer.responden_type = 'alumni' AND answer.kode_pertanyaan = 'F506' ORDER BY answer.id DESC LIMIT 1) AS bulan_setelah_lulus,
-    (SELECT answer.jawaban_teks FROM kuesioner_jawaban AS answer WHERE answer.biodata_id = biodata.id AND answer.responden_type = 'alumni' AND answer.kode_pertanyaan = 'F18d' ORDER BY answer.id DESC LIMIT 1) AS tanggal_mulai_studi,
+    NULL AS bulan_setelah_lulus,
+    (SELECT answer.jawaban_teks FROM kuesioner_jawaban AS answer WHERE answer.biodata_id = biodata.id AND answer.responden_type = 'alumni' AND answer.kode_pertanyaan = 'F18D' ORDER BY answer.id DESC LIMIT 1) AS tanggal_mulai_studi,
     (SELECT MAX(answer.updated_at) FROM kuesioner_jawaban AS answer WHERE answer.biodata_id = biodata.id AND answer.responden_type = 'alumni') AS last_tracer_at
 FROM data_akademik AS academic
 INNER JOIN ref_prodi AS study_program ON study_program.kode_prodi = academic.kode_prodi

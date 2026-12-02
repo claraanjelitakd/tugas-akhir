@@ -104,6 +104,7 @@ const createSections = (role) => {
             label: 'Master Data & Verifikasi',
             items: [
                 ...(capabilities.wilayah ? [createMenuItem('master-wilayah', '/superadmin/master-wilayah', 'Master Wilayah & UMP', 'globe')] : []),
+                ...(role === 'superadmin' ? [createMenuItem('perguruan-tinggi', '/superadmin/perguruan-tinggi', 'Master Perguruan Tinggi', 'building')] : []),
                 ...(capabilities.company ? [createMenuItem('perusahaan', `/${prefix}/perusahaan`, 'Master Data Perusahaan', 'building')] : []),
                 ...(capabilities.accounts ? [createMenuItem('manajemen-akun', `/${prefix}/manajemen-akun`, 'Manajemen Akun', 'key')] : []),
                 ...(capabilities.logs ? [createMenuItem('logs', '/superadmin/logs', 'Log Aktivitas', 'document')] : []),

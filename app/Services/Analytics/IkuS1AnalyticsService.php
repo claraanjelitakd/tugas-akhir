@@ -461,6 +461,9 @@ class IkuS1AnalyticsService
             'tidak' => false,
             default => null,
         };
+        if ($beforeGraduation === null && is_numeric($row->bulan_sebelum_lulus)) {
+            $beforeGraduation = ((float) $row->bulan_sebelum_lulus) <= 0.0;
+        }
         if ($beforeGraduation === null && $isFurtherStudy) {
             $studyStart = $this->validStudyStart($row->tanggal_mulai_studi);
             if ($studyStart && $row->tanggal_lulus) {
@@ -718,6 +721,10 @@ class IkuS1AnalyticsService
      */
     private function resolveWaitMonths(object $row, ?bool $beforeGraduation): ?float
     {
+        if (is_numeric($row->bulan_sebelum_lulus)) {
+            return (float) $row->bulan_sebelum_lulus;
+        }
+
         if ($beforeGraduation !== null) {
             $value = $beforeGraduation ? $row->bulan_sebelum_lulus : $row->bulan_setelah_lulus;
             if (is_numeric($value)) {

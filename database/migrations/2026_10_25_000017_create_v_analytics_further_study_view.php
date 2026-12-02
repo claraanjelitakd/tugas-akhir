@@ -16,7 +16,7 @@ return new class extends Migration
 CREATE VIEW v_analytics_further_study AS
 SELECT *
 FROM v_analytics_tracer_answers
-WHERE kode_pertanyaan IN ('F12', 'F18b', 'F18c', 'F18d')
+WHERE kode_pertanyaan IN ('F18A', 'F18B', 'F18C', 'F18D')
 SQL);
     }
 

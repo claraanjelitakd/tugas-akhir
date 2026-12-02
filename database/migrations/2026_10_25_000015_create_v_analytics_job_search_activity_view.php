@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::statement('DROP VIEW IF EXISTS v_analytics_job_search_activity');
-        DB::statement('CREATE VIEW v_analytics_job_search_activity AS SELECT * FROM v_analytics_tracer_answers WHERE kode_pertanyaan = \'F10\'');
+        DB::statement('CREATE VIEW v_analytics_job_search_activity AS SELECT * FROM v_analytics_tracer_answers WHERE kode_pertanyaan = \'F1001\'');
     }
 
     /** Menghapus view aktivitas pencarian kerja. */

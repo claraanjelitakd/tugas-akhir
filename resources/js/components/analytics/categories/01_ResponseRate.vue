@@ -792,7 +792,7 @@ const downloadExcel = (statusTarget = null) => {
 </script>
 
 <template>
-    <div class="space-y-4">
+    <div class="space-y-4 min-w-0 w-full">
         <!-- Kartu Container Grafik ECharts Interaktif Terpadu -->
         <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <!-- Header grafik tunggal dengan informasi target yang selalu terlihat -->
@@ -1038,7 +1038,7 @@ const downloadExcel = (statusTarget = null) => {
         <!-- ------------------------------------------------------------------- -->
         <div
             v-if="isTableVisible"
-            class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-all"
+            class="min-w-0 w-full rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-all"
         >
             <!-- Header Panel Data Drill-Down -->
             <div class="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-center">
@@ -1121,9 +1121,9 @@ const downloadExcel = (statusTarget = null) => {
                 </div>
             </div>
 
-            <!-- Tabel Data Responden -->
-            <div class="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-                <table class="min-w-full text-left text-xs divide-y divide-slate-200">
+            <!-- Tabel Data Responden (w-full max-w-full + min-w-max agar scroll horizontal menjangkau seluruh kolom) -->
+            <div class="mt-3 w-full max-w-full overflow-x-auto rounded-lg border border-slate-200">
+                <table class="w-full min-w-max text-left text-xs divide-y divide-slate-200">
                     <thead>
                         <tr class="bg-slate-50 text-slate-700 font-semibold">
                             <th class="px-3 py-2.5">NIM</th>

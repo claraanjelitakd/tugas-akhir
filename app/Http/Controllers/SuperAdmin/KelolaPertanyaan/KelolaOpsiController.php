@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\KuesionerOpsi;
 use App\Models\KuesionerPertanyaan;
 use App\Models\LogActivity;
+use App\Services\Kuesioner\CanonicalQuestionRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -31,11 +32,13 @@ class KelolaOpsiController extends Controller
             'code' => 'nullable|string|max:50',
             'option_text' => 'required|string',
             'jump_to' => 'nullable|string|max:50',
+            'syarat_tampil' => 'nullable|array',
             'order' => 'nullable|integer',
         ]);
 
         $order = $validated['order'] ?? (($pertanyaan->opsi()->max('order') ?? 0) + 1);
         $code = trim($validated['code'] ?? '') ?: $pertanyaan->kode_pertanyaan.'-'.str_pad((string) $order, 2, '0', STR_PAD_LEFT);
+        $syaratTampil = ! empty($validated['syarat_tampil']) ? $validated['syarat_tampil'] : null;
 
         $option = KuesionerOpsi::updateOrCreate(
             [
@@ -46,6 +49,7 @@ class KelolaOpsiController extends Controller
                 'label' => trim($validated['option_text']),
                 'nilai_skor' => $pertanyaan->tipe === 'rating_5' ? (int) $order : null,
                 'lompat_ke_pertanyaan_id' => $validated['jump_to'] ?? null,
+                'syarat_tampil' => $syaratTampil,
                 'order' => (int) $order,
             ]
         );
@@ -66,16 +70,26 @@ class KelolaOpsiController extends Controller
             'code' => 'required|string|max:50',
             'option_text' => 'required|string',
             'jump_to' => 'nullable|string|max:50',
+            'syarat_tampil' => 'nullable|array',
             'order' => 'nullable|integer',
         ]);
 
+        $questionCode = $option->pertanyaan?->kode_pertanyaan;
+        if (CanonicalQuestionRegistry::isCanonicalCode($questionCode) && trim($validated['code']) !== trim((string) $option->kode_opsi)) {
+            return redirect()->back()->withErrors([
+                'code' => "Kode opsi pada pertanyaan kanonik [{$questionCode}] dikunci untuk menjaga pemetaan skala Likert, percabangan, dan ekspor DIKTI.",
+            ]);
+        }
+
         $order = $validated['order'] ?? $option->order;
+        $syaratTampil = ! empty($validated['syarat_tampil']) ? $validated['syarat_tampil'] : null;
 
         $option->update([
             'kode_opsi' => trim($validated['code']),
             'label' => trim($validated['option_text']),
             'nilai_skor' => $option->pertanyaan?->tipe === 'rating_5' ? (int) $order : null,
             'lompat_ke_pertanyaan_id' => $validated['jump_to'] ?? null,
+            'syarat_tampil' => $syaratTampil,
             'order' => $order,
         ]);
 
@@ -91,6 +105,13 @@ class KelolaOpsiController extends Controller
     {
         $option = KuesionerOpsi::findOrFail($optionId);
         $questionCode = $option->pertanyaan?->kode_pertanyaan;
+
+        if (CanonicalQuestionRegistry::isCanonicalCode($questionCode)) {
+            return redirect()->back()->withErrors([
+                'message' => "Opsi jawaban pada pertanyaan kanonik [{$questionCode}] tidak dapat dihapus karena terikat dengan pemetaan skala dan analitik DIKTI.",
+            ]);
+        }
+
         $option->delete();
 
         LogActivity::record('KUESIONER_UNIV_OPTION_DELETED', 'Menghapus opsi jawaban pada pertanyaan '.$questionCode.'.', null, $option->toArray());

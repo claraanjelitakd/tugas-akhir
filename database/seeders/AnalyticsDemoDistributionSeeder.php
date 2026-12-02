@@ -145,11 +145,10 @@ class AnalyticsDemoDistributionSeeder extends Seeder
 
         $questions = KuesionerPertanyaan::query()
             ->whereIn('kode_pertanyaan', [
-                'F3', 'F4', 'F6', 'F7', 'F7A', 'F8', 'F10', 'F11', 'F12',
-                'F14', 'F15', 'F16', 'F18b', 'F18c', 'F18d', 'F502', 'F504',
-                'F505', 'F506', 'F21', 'F22', 'F23', 'F24', 'F25', 'F26', 'F27',
-                'F17a1', 'F17b1', 'F17a2', 'F17b2', 'F17a3', 'F17b3', 'F17a4',
-                'F17b4', 'F17a5', 'F17b5', 'F17a6', 'F17b6', 'F17a7', 'F17b7',
+                'F301', 'F4', 'F6', 'F7', 'F7A', 'F8', 'F1001', 'F1101', 'F18A',
+                'F14', 'F15', 'F16', 'F18B', 'F18C', 'F18D', 'F502',                 'F505', 'F21', 'F22', 'F23', 'F24', 'F25', 'F26', 'F27',
+                'F1761', 'F1762', 'F1763', 'F1764', 'F1765', 'F1766', 'F1767',
+                'F1768', 'F1769', 'F1770', 'F1771', 'F1772', 'F1773', 'F1774',
             ])
             ->with(['opsi', 'sections'])
             ->get()
@@ -285,7 +284,7 @@ class AnalyticsDemoDistributionSeeder extends Seeder
         $workplaceTypes = ['Perusahaan swasta', 'Instansi pemerintah', 'BUMN/BUMD', 'Organisasi non-profit/LSM', 'Wiraswasta/perusahaan sendiri'];
         $alignments = ['Sangat erat', 'Erat', 'Cukup erat', 'Kurang erat', 'Tidak erat'];
         $educationLevels = $this->optionLabels($questions, 'F15');
-        $fundingOptions = $this->optionLabels($questions, 'F12');
+        $fundingOptions = $this->optionLabels($questions, 'F18A');
         $furtherStudyDegrees = ['S1', 'S2', 'S3', 'Profesi', 'Spesialis'];
         $learningScale = ['Tidak Sama Sekali', 'Kurang', 'Cukup Besar', 'Besar', 'Sangat Besar'];
         $competencyScale = ['Sangat Rendah', 'Rendah', 'Cukup', 'Tinggi', 'Sangat Tinggi'];
@@ -308,19 +307,17 @@ class AnalyticsDemoDistributionSeeder extends Seeder
             $interviews = max(1, min($responses - 1, (int) round($responses * 0.5)));
             $alignment = $alignments[$index % count($alignments)];
 
-            $this->saveAnswer($biodata, $questions, 'F3', $jobSearchStart, $univSectionId);
+            $this->saveAnswer($biodata, $questions, 'F301', $jobSearchStart, $univSectionId);
             $this->saveAnswer($biodata, $questions, 'F4', $methods, $univSectionId);
             $this->saveAnswer($biodata, $questions, 'F6', (string) $applications, $univSectionId);
             $this->saveAnswer($biodata, $questions, 'F7', (string) $responses, $univSectionId);
             $this->saveAnswer($biodata, $questions, 'F7A', (string) $interviews, $univSectionId);
-            $this->saveAnswer($biodata, $questions, 'F11', $status === 'Wiraswasta' ? 'Wiraswasta/perusahaan sendiri' : $workplaceTypes[$index % 4], $univSectionId);
+            $this->saveAnswer($biodata, $questions, 'F1101', $status === 'Wiraswasta' ? 'Wiraswasta/perusahaan sendiri' : $workplaceTypes[$index % 4], $univSectionId);
             $this->saveAnswer($biodata, $questions, 'F14', $alignment, $univSectionId);
             if ($educationLevels !== []) {
                 $this->saveAnswer($biodata, $questions, 'F15', $educationLevels[$index % count($educationLevels)], $univSectionId);
             }
-            $this->saveAnswer($biodata, $questions, 'F504', $startsBeforeGraduation ? 'Ya' : 'Tidak', $univSectionId);
-            $this->saveAnswer($biodata, $questions, 'F502', $startsBeforeGraduation ? (string) $waitMonths : null, $univSectionId);
-            $this->saveAnswer($biodata, $questions, 'F506', $startsBeforeGraduation ? null : (string) $waitMonths, $univSectionId);
+            $this->saveAnswer($biodata, $questions, 'F502', (string) ($startsBeforeGraduation ? 0 : $waitMonths), $univSectionId);
             $mismatchOptions = $this->optionLabels($questions, 'F16');
             if ($mismatchOptions !== []) {
                 $selectedMismatch = [$mismatchOptions[$index % count($mismatchOptions)]];
@@ -331,15 +328,14 @@ class AnalyticsDemoDistributionSeeder extends Seeder
                 $this->saveAnswer($biodata, $questions, 'F16', array_values(array_unique($selectedMismatch)), $univSectionId);
             }
         } else {
-            foreach (['F3', 'F4', 'F6', 'F7', 'F7A', 'F11', 'F14', 'F15', 'F16', 'F502', 'F506'] as $code) {
+            foreach (['F301', 'F4', 'F6', 'F7', 'F7A', 'F1101', 'F14', 'F15', 'F16', 'F502'] as $code) {
                 $this->saveAnswer($biodata, $questions, $code, null, $univSectionId);
             }
 
-            $this->saveAnswer($biodata, $questions, 'F504', 'Tidak', $univSectionId);
             $this->saveAnswer(
                 $biodata,
                 $questions,
-                'F10',
+                'F1001',
                 $isSearching ? 'Tidak, tapi saya sedang menunggu hasil lamaran kerja' : 'Tidak',
                 $univSectionId
             );
@@ -373,10 +369,10 @@ class AnalyticsDemoDistributionSeeder extends Seeder
         $funding = $isFurtherStudy && $fundingOptions !== []
             ? $fundingOptions[$index % count($fundingOptions)]
             : null;
-        $this->saveAnswer($biodata, $questions, 'F12', $funding, $univSectionId);
-        $this->saveAnswer($biodata, $questions, 'F18b', $isFurtherStudy ? $biodata->perguruan_tinggi : null, $univSectionId);
-        $this->saveAnswer($biodata, $questions, 'F18c', $isFurtherStudy ? $biodata->pendidikan_prodi : null, $univSectionId);
-        $this->saveAnswer($biodata, $questions, 'F18d', $isFurtherStudy ? '2026-08-01' : null, $univSectionId);
+        $this->saveAnswer($biodata, $questions, 'F18A', $funding, $univSectionId);
+        $this->saveAnswer($biodata, $questions, 'F18B', $isFurtherStudy ? $biodata->perguruan_tinggi : null, $univSectionId);
+        $this->saveAnswer($biodata, $questions, 'F18C', $isFurtherStudy ? $biodata->pendidikan_prodi : null, $univSectionId);
+        $this->saveAnswer($biodata, $questions, 'F18D', $isFurtherStudy ? '2026-08-01' : null, $univSectionId);
 
         foreach (range(21, 27) as $offset => $number) {
             $score = $this->learningMethodScore($biodata, $offset, $index);
@@ -389,8 +385,8 @@ class AnalyticsDemoDistributionSeeder extends Seeder
             $needProfile = [3, 4, 3, 5, 4, 3, 5];
             $graduationScore = min(5, max(1, $graduationProfile[$competency - 1] + (($index + $competency) % 3) - 1));
             $needScore = min(5, max(1, $needProfile[$competency - 1] + (($index * 2 + $competency) % 3) - 1));
-            $this->saveAnswer($biodata, $questions, 'F17a'.$competency, $competencyScale[$graduationScore - 1], $univSectionId);
-            $this->saveAnswer($biodata, $questions, 'F17b'.$competency, $competencyScale[$needScore - 1], $univSectionId);
+            $this->saveAnswer($biodata, $questions, 'F17'.(59 + 2 * $competency), $competencyScale[$graduationScore - 1], $univSectionId);
+            $this->saveAnswer($biodata, $questions, 'F17'.(60 + 2 * $competency), $competencyScale[$needScore - 1], $univSectionId);
         }
     }
 

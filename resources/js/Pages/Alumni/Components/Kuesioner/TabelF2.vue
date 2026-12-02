@@ -22,13 +22,14 @@ const props = defineProps({
     },
 });
 
-// Daftar opsi skala 1-5 untuk Metode Pembelajaran
+// Daftar opsi skala 5-1 untuk Metode Pembelajaran (Standar Tracer Study 2026)
+// Skala Likert diseragamkan 1-5: 1 = negatif (Tidak ada), 5 = positif (Sangat besar)
 const scaleOptions = [
-    { score: 1, label: 'Tidak Sama Sekali', short: 'TSS' },
+    { score: 1, label: 'Tidak ada', short: 'TA' },
     { score: 2, label: 'Kurang', short: 'K' },
-    { score: 3, label: 'Cukup Besar', short: 'CB' },
+    { score: 3, label: 'Cukup', short: 'C' },
     { score: 4, label: 'Besar', short: 'B' },
-    { score: 5, label: 'Sangat Besar', short: 'SB' },
+    { score: 5, label: 'Sangat besar', short: 'SB' },
 ];
 
 // Menghitung berapa metode yang sudah dinilai
@@ -72,7 +73,7 @@ const isOptionChecked = (qId, opt) => {
                 {{ headerQuestion?.subpertanyaan || headerQuestion?.question_text || 'Menurut anda seberapa besar penekanan pada metode pembelajaran di bawah ini dilaksanakan di program studi anda?' }}
             </h2>
             <p class="text-xs sm:text-sm text-gray-600 font-medium mt-1">
-                Pilihlah tingkat penekanan dari 1 (Tidak Sama Sekali) hingga 5 (Sangat Besar) untuk setiap butir metode di bawah ini.
+                Pilihlah tingkat penekanan dari 1 (Tidak ada) hingga 5 (Sangat besar) untuk setiap butir metode di bawah ini.
             </p>
         </div>
 

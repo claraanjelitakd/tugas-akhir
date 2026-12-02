@@ -4,6 +4,7 @@ namespace App\Services\Alumni;
 
 use App\Models\EvaluasiAtasan;
 use App\Models\LinkedinSyncResult;
+use App\Models\RefPerguruanTinggi;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -47,6 +48,7 @@ class AlumniDirectoryQueryService
         $skillsTerpilih = $request->input('skills');
         $bidangTerpilih = $request->input('bidang');
         $unitTerpilih = $request->input('unit');
+        $perguruanTinggiTerpilih = $request->input('perguruan_tinggi');
 
         // Scope prodi / fakultas
         $scopedProdiId = $options['kode_prodi'] ?? null;
@@ -214,6 +216,18 @@ class AlumniDirectoryQueryService
             ])
             ->all();
 
+        // Daftar perguruan tinggi aktif + kampus custom dari kohort agar filter interaktif dengan provinsi/kabupaten
+        $availablePerguruanTinggi = RefPerguruanTinggi::where('is_active', true)
+            ->orderBy('nama_pt')
+            ->get(['nama_pt', 'singkatan', 'kode_provinsi', 'kode_kabupaten'])
+            ->map(fn (RefPerguruanTinggi $pt): array => [
+                'value' => (string) $pt->nama_pt,
+                'label' => $pt->singkatan ? "{$pt->nama_pt} ({$pt->singkatan})" : (string) $pt->nama_pt,
+                'provinsi' => (string) ($pt->kode_provinsi ?? ''),
+                'kabupaten' => (string) ($pt->kode_kabupaten ?? ''),
+            ])
+            ->all();
+
         // 5. Bangun kueri utama dari database view v_alumni_audit_rekap
         $query = DB::table('v_alumni_audit_rekap');
         $this->applyScope($query, $scopedProdiId, $scopedFakultasId, $scopedProdiIds);
@@ -302,6 +316,10 @@ class AlumniDirectoryQueryService
 
         if ($unitTerpilih && $unitTerpilih !== 'all') {
             $query->where('divisi', $unitTerpilih);
+        }
+
+        if ($perguruanTinggiTerpilih && $perguruanTinggiTerpilih !== 'all') {
+            $query->where('perguruan_tinggi', $perguruanTinggiTerpilih);
         }
 
         // Filter Status Kelengkapan Kuesioner (Selesai vs Belum Selesai)
@@ -643,6 +661,7 @@ class AlumniDirectoryQueryService
                 'skills' => $skillsTerpilih ?? 'all',
                 'bidang' => $bidangTerpilih ?? 'all',
                 'unit' => $unitTerpilih ?? 'all',
+                'perguruan_tinggi' => $perguruanTinggiTerpilih ?? 'all',
             ],
             'filterOptions' => [
                 'wilayah' => [
@@ -654,6 +673,7 @@ class AlumniDirectoryQueryService
                 'skills' => $availableSkills,
                 'bidang' => $availableBidang,
                 'unit' => $availableUnit,
+                'perguruan_tinggi' => $availablePerguruanTinggi,
             ],
             'stats' => [
                 'total_alumni' => $totalSemua,

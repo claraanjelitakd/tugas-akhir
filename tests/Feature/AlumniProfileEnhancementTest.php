@@ -571,7 +571,7 @@ class AlumniProfileEnhancementTest extends TestCase
     public function test_f11_and_wiraswasta_f5c_syncs_to_tracer(): void
     {
         $qF11 = KuesionerPertanyaan::create([
-            'kode_pertanyaan' => 'F11',
+            'kode_pertanyaan' => 'F1101',
             'teks_pertanyaan' => 'Apa jenis perusahaan/instansi/institusi tempat Anda bekerja sekarang?',
             'tipe' => 'radio',
             'is_active' => true,
@@ -599,7 +599,7 @@ class AlumniProfileEnhancementTest extends TestCase
         $this->assertEquals('Chief Executive Officer', $this->biodata->posisi_wiraswasta);
         $this->assertEquals('Perusahaan swasta', $this->biodata->perusahaan->jenis_perusahaan);
 
-        $tracerF11 = KuesionerJawaban::where('biodata_id', $this->biodata->id)->where('kode_pertanyaan', 'F11')->first();
+        $tracerF11 = KuesionerJawaban::where('biodata_id', $this->biodata->id)->where('kode_pertanyaan', 'F1101')->first();
         $this->assertNotNull($tracerF11);
         $this->assertEquals('Perusahaan swasta', $tracerF11->jawaban_teks);
 
@@ -817,6 +817,7 @@ class AlumniProfileEnhancementTest extends TestCase
             'kategori_pekerjaan' => 'Wiraswasta',
             'posisi_jabatan' => null, // Posisi jabatan karyawan sengaja null
             'posisi_wiraswasta' => 'Pendiri / Pemilik Usaha',
+            'wiraswasta_berizin' => 'Sudah',
             'perusahaan_id' => $perusahaan->id,
             'atasan_id' => $atasan->id,
             'skills' => 'Graphic Design, UI/UX, Brand Identity',

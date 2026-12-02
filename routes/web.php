@@ -35,6 +35,7 @@ use App\Http\Controllers\SuperAdmin\KelolaSection\KelolaKuesionerController;
 use App\Http\Controllers\SuperAdmin\KelolaSection\KelolaSectionController;
 use App\Http\Controllers\SuperAdmin\LogAktivitasController;
 use App\Http\Controllers\SuperAdmin\ManajemenAkunController;
+use App\Http\Controllers\SuperAdmin\MasterPerguruanTinggiController;
 use App\Http\Controllers\SuperAdmin\MasterWilayah\MasterWilayahController;
 use App\Http\Controllers\SuperAdmin\Perusahaan\VerifikasiPerusahaanSuperAdminController;
 use App\Http\Controllers\Tamu\BerandaController;
@@ -631,6 +632,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/superadmin/master-wilayah/negara', [MasterWilayahController::class, 'storeNegara'])->name('superadmin.master-wilayah.negara.store');
             Route::put('/superadmin/master-wilayah/negara/{kodeNegara}', [MasterWilayahController::class, 'updateNegara'])->name('superadmin.master-wilayah.negara.update');
             Route::delete('/superadmin/master-wilayah/negara/{kodeNegara}', [MasterWilayahController::class, 'destroyNegara'])->name('superadmin.master-wilayah.negara.destroy');
+
+            Route::get('/superadmin/perguruan-tinggi', [MasterPerguruanTinggiController::class, 'index'])->name('superadmin.perguruan-tinggi.index');
+            Route::post('/superadmin/perguruan-tinggi', [MasterPerguruanTinggiController::class, 'store'])->name('superadmin.perguruan-tinggi.store');
+            Route::put('/superadmin/perguruan-tinggi/{id}', [MasterPerguruanTinggiController::class, 'update'])->name('superadmin.perguruan-tinggi.update');
+            Route::delete('/superadmin/perguruan-tinggi/{id}', [MasterPerguruanTinggiController::class, 'destroy'])->name('superadmin.perguruan-tinggi.destroy');
 
             // Manajemen Akun Terpadu & Pemulihan Kata Sandi (Admin Fakultas, Admin Prodi, Mahasiswa per Prodi)
             Route::get('/superadmin/manajemen-akun', [ManajemenAkunController::class, 'index'])->name('superadmin.manajemen-akun.index');

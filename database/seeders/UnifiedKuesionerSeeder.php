@@ -81,9 +81,9 @@ class UnifiedKuesionerSeeder extends Seeder
 
                     if (! $defaultKuesionerId) {
                         $defaultKuesionerId = DB::table('kuesioner')->insertGetId([
-                            'title' => 'Tracer Study UKDW 2021',
-                            'description' => 'Kuesioner Pelacakan Jejak Alumni Universitas Kristen Duta Wacana (Standar Tracer Study 2021)',
-                            'year' => 2021,
+                            'title' => 'Tracer Study UKDW 2026',
+                            'description' => 'Kuesioner Pelacakan Jejak Alumni Universitas Kristen Duta Wacana (Standar Tracer Study 2026)',
+                            'year' => 2026,
                             'is_active' => 1,
                             'target_response_rate' => 60.00,
                             'created_at' => now(),

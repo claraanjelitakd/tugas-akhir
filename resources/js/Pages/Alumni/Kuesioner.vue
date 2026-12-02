@@ -304,9 +304,11 @@ const f2QuestionsList = computed(() => {
 const isF17Section = computed(() => {
     const list = currentSection.value?.subpertanyaans || currentSection.value?.questions;
     return list?.some(q => {
-        const c = q.kode_pertanyaan || q.code;
-        return c === 'F17' || 
-            (c && (c.toLowerCase().startsWith('f17a') || c.toLowerCase().startsWith('f17b') || c.startsWith('F17-'))) || 
+        const c = (q.kode_pertanyaan || q.code || '').toLowerCase();
+        return c === 'f17' ||
+            c.startsWith('f17a') || c.startsWith('f17b') ||
+            c.startsWith('f176') || c.startsWith('f177') || c.startsWith('f178') ||
+            c.startsWith('f17-') ||
             q.type === 'matrix_dual';
     }) || false;
 });
@@ -357,9 +359,42 @@ const f17CompletedCount = computed(() => {
     }).length;
 });
 
+// Kode opsi F8 aktif ('1'..'5') untuk evaluasi syarat_tampil pada opsi pertanyaan lain
+const activeF8Code = computed(() => {
+    const f8Q = orderedQuestionsList.value.find(q => (q.kode_pertanyaan || q.code || '').toUpperCase() === 'F8');
+    if (!f8Q) return null;
+    const ans = form.answers[f8Q.id];
+    if (!ans) return null;
+    const ansStr = ans.toString().trim().toLowerCase();
+    const matched = (f8Q.detils || f8Q.options || []).find(o =>
+        (o.option_text || '').trim().toLowerCase() === ansStr ||
+        String(o.kode_opsi || '').trim().toLowerCase() === ansStr
+    );
+    if (matched?.kode_opsi) return String(matched.kode_opsi);
+    if (ansStr.includes('wiraswasta')) return '3';
+    if (ansStr.includes('melanjutkan pendidikan')) return '4';
+    if (ansStr.includes('mencari kerja') || ansStr.includes('mencari pekerjaan')) return '5';
+    if (ansStr.includes('belum memungkinkan')) return '2';
+    if (ansStr.includes('bekerja')) return '1';
+    return null;
+});
+
+const filterQuestionOptions = (q) => {
+    const rawOpts = q?.detils || q?.options;
+    if (!rawOpts || !Array.isArray(rawOpts)) return q;
+    const f8Code = activeF8Code.value;
+    const filtered = rawOpts.filter(opt => {
+        const syarat = opt?.syarat_tampil;
+        if (!syarat || !Array.isArray(syarat.F8) || syarat.F8.length === 0) return true;
+        if (!f8Code) return true;
+        return syarat.F8.map(String).includes(String(f8Code));
+    });
+    return { ...q, detils: filtered, options: filtered };
+};
+
 // Kelompokkan pertanyaan dalam section: buat berpasangan atau bertiga (F6, F7, F7A dan F18b/F18c)
 const groupedQuestions = computed(() => {
-    const list = currentSection.value?.subpertanyaans || currentSection.value?.questions;
+    const list = (currentSection.value?.subpertanyaans || currentSection.value?.questions)?.map(filterQuestionOptions);
     if (!list) return [];
     const questions = list;
     const groups = [];
@@ -440,64 +475,51 @@ const hiddenQuestionIds = computed(() => {
         const qCode = (q.kode_pertanyaan || q.code || '').toUpperCase();
         const ans = form.answers[q.id];
 
-        // Aturan Berbasis Status Pekerjaan F8 (Standar Tracer Study Kemendikbud Dikti)
+        // Aturan Berbasis Status Pekerjaan F8 (Standar Tracer Study 2026)
         if (qCode === 'F8') {
             if (ans !== undefined && ans !== null) {
                 const ansStr = (typeof ans === 'string' || typeof ans === 'number') ? ans.toString().trim().toLowerCase() : '';
 
-                // Status 4: Melanjutkan Pendidikan -> lewati pertanyaan pekerjaan/mencari kerja dan F10
+                // Status 4: Melanjutkan Pendidikan -> lewati pertanyaan pekerjaan/mencari kerja (F14 tetap tampil)
                 if (ansStr.includes('melanjutkan pendidikan') || ansStr === '4') {
-                    const workCodes = ['F10', 'F3', 'F4', 'F504', 'F502', 'F505', 'F506', 'F6', 'F7', 'F7A', 'F14', 'F15', 'F16'];
+                    const workCodes = ['F1001', 'F301', 'F4', 'F502', 'F505', 'F6', 'F7', 'F7A', 'F15', 'F16'];
                     workCodes.forEach(wc => {
                         if (codeToQuestion[wc]) {
                             hidden.add(codeToQuestion[wc].id);
                         }
                     });
                 }
-                // Status 2: Belum Memungkinkan Bekerja -> lewati studi lanjut dan pertanyaan pekerjaan (F10 tetap muncul)
+                // Status 2: Belum Memungkinkan Bekerja -> lewati studi lanjut, pencarian kerja, dan pekerjaan
                 else if (ansStr.includes('belum memungkinkan') || ansStr === '2') {
-                    const skipCodes = ['F18', 'F12', 'F18A', 'F18B', 'F18C', 'F18D', 'F3', 'F4', 'F504', 'F502', 'F505', 'F506', 'F6', 'F7', 'F7A', 'F14', 'F15', 'F16'];
+                    const skipCodes = ['F1001', 'F18', 'F18A', 'F18B', 'F18C', 'F18D', 'F301', 'F4', 'F502', 'F505', 'F6', 'F7', 'F7A', 'F14', 'F15', 'F16'];
                     skipCodes.forEach(sc => {
                         if (codeToQuestion[sc]) {
                             hidden.add(codeToQuestion[sc].id);
                         }
                     });
                 }
-                // Status 5: Tidak Kerja tetapi sedang mencari kerja -> lewati studi lanjut & pertanyaan sedang bekerja (F10 tetap muncul)
-                else if (ansStr.includes('sedang mencari kerja') || ansStr === '5' || ansStr.includes('mencari kerja')) {
-                    const skipCodes = ['F18', 'F12', 'F18A', 'F18B', 'F18C', 'F18D', 'F504', 'F502', 'F505', 'F506', 'F14', 'F15', 'F16'];
+                // Status 5: Tidak bekerja tetapi sedang mencari pekerjaan -> lewati studi lanjut, masa tunggu, & relevansi pekerjaan
+                else if (ansStr.includes('sedang mencari') || ansStr === '5' || ansStr.includes('mencari kerja')) {
+                    const skipCodes = ['F18', 'F18A', 'F18B', 'F18C', 'F18D', 'F502', 'F505', 'F14', 'F15', 'F16'];
                     skipCodes.forEach(sc => {
                         if (codeToQuestion[sc]) {
                             hidden.add(codeToQuestion[sc].id);
                         }
                     });
                 }
-                // Status 1 & 3: Bekerja / Wiraswasta -> lewati F10 dan studi lanjut (F18 & F12)
+                // Status 3: Wiraswasta -> lewati F1001, F4, F6, F7, F7A, dan studi lanjut
+                else if (ansStr.includes('wiraswasta') || ansStr === '3') {
+                    ['F1001', 'F4', 'F6', 'F7', 'F7A', 'F18', 'F18A', 'F18B', 'F18C', 'F18D'].forEach(sc => {
+                        if (codeToQuestion[sc]) {
+                            hidden.add(codeToQuestion[sc].id);
+                        }
+                    });
+                }
+                // Status 1: Bekerja (penuh waktu/paruh waktu) -> lewati studi lanjut (F1001 tetap tampil)
                 else if (ansStr !== '') {
-                    ['F10', 'F18', 'F12', 'F18A', 'F18B', 'F18C', 'F18D'].forEach(sc => {
+                    ['F18', 'F18A', 'F18B', 'F18C', 'F18D'].forEach(sc => {
                         if (codeToQuestion[sc]) {
                             hidden.add(codeToQuestion[sc].id);
-                        }
-                    });
-                }
-            }
-            continue;
-        }
-
-        // Aturan Khusus F504:
-        // Jika Ya -> sembunyikan F506 (pencarian > 6 bulan)
-        // Jika Tidak -> sembunyikan F502 & F505 (pencarian <= 6 bulan & gaji)
-        if (qCode === 'F504') {
-            if (ans !== undefined && ans !== null) {
-                const ansStr = (typeof ans === 'string' || typeof ans === 'number') ? ans.toString().trim().toLowerCase() : '';
-                if (ansStr === 'ya' || ansStr === '1' || ansStr.startsWith('ya')) {
-                    if (codeToQuestion['F506']) {
-                        hidden.add(codeToQuestion['F506'].id);
-                    }
-                } else if (ansStr === 'tidak' || ansStr === '2' || ansStr.startsWith('tidak')) {
-                    ['F502', 'F505'].forEach(wc => {
-                        if (codeToQuestion[wc]) {
-                            hidden.add(codeToQuestion[wc].id);
                         }
                     });
                 }

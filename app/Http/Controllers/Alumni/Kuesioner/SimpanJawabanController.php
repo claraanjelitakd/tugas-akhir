@@ -356,8 +356,112 @@ class SimpanJawabanController extends Controller
                     'pertanyaan_id' => $pertanyaan->id,
                 ], $payloadJawaban));
             }
+
+            $this->syncDerivedCollectorAnswers(
+                $biodata->id,
+                $pertanyaan,
+                $answerText,
+                $answerJson,
+                $customText,
+                $targetKuesionerId,
+                $targetSectionId
+            );
         }
 
         return redirect()->back()->with('success', 'Jawaban berhasil disimpan.');
+    }
+
+    /**
+     * Menyimpan atau menghapus jawaban turunan kanonik (F416, F1002, F1614, F1202, F302, F303)
+     * secara otomatis dari input ringkas di antarmuka.
+     */
+    private function syncDerivedCollectorAnswers(
+        int $biodataId,
+        KuesionerPertanyaan $pertanyaan,
+        ?string $answerText,
+        mixed $answerJson,
+        ?string $customText,
+        ?int $kuesionerId,
+        ?int $sectionId
+    ): void {
+        $code = strtoupper((string) $pertanyaan->kode_pertanyaan);
+
+        $otherCollectorMap = [
+            'F4' => 'F416',
+            'F1001' => 'F1002',
+            'F16' => 'F1614',
+            'F1201' => 'F1202',
+        ];
+
+        if (isset($otherCollectorMap[$code])) {
+            $targetCode = $otherCollectorMap[$code];
+            $hasOther = ($answerText !== null && str_contains($answerText, 'Lainnya: '))
+                || (is_array($answerJson) && collect($answerJson)->contains(fn ($v) => is_string($v) && str_contains($v, 'Lainnya: ')));
+
+            if ($hasOther && ! empty($customText)) {
+                $this->upsertDerivedAnswer($biodataId, $targetCode, $customText, $kuesionerId, $sectionId);
+            } else {
+                $this->deleteDerivedAnswer($biodataId, $targetCode);
+            }
+
+            return;
+        }
+
+        if ($code === 'F301') {
+            $selected = is_array($answerJson) ? (string) ($answerJson['selected'] ?? '') : (string) $answerText;
+            $inputVal = is_array($answerJson) ? trim((string) ($answerJson['input'] ?? '')) : '';
+            $selLower = mb_strtolower($selected);
+
+            if (str_contains($selLower, 'sebelum lulus') && $inputVal !== '') {
+                $this->upsertDerivedAnswer($biodataId, 'F302', $inputVal, $kuesionerId, $sectionId);
+                $this->deleteDerivedAnswer($biodataId, 'F303');
+            } elseif ((str_contains($selLower, 'sesudah lulus') || str_contains($selLower, 'setelah lulus')) && $inputVal !== '') {
+                $this->upsertDerivedAnswer($biodataId, 'F303', $inputVal, $kuesionerId, $sectionId);
+                $this->deleteDerivedAnswer($biodataId, 'F302');
+            } else {
+                $this->deleteDerivedAnswer($biodataId, 'F302');
+                $this->deleteDerivedAnswer($biodataId, 'F303');
+            }
+        }
+    }
+
+    /**
+     * Menyimpan satu baris jawaban turunan berdasarkan kode pertanyaan kanonik.
+     */
+    private function upsertDerivedAnswer(int $biodataId, string $targetCode, string $value, ?int $kuesionerId, ?int $sectionId): void
+    {
+        $targetQuestion = KuesionerPertanyaan::where('kode_pertanyaan', $targetCode)->first();
+        if (! $targetQuestion) {
+            return;
+        }
+
+        KuesionerJawaban::updateOrCreate(
+            [
+                'responden_type' => 'alumni',
+                'biodata_id' => $biodataId,
+                'pertanyaan_id' => $targetQuestion->id,
+            ],
+            [
+                'kuesioner_id' => $kuesionerId,
+                'section_id' => $sectionId,
+                'evaluasi_atasan_id' => null,
+                'kode_pertanyaan' => $targetQuestion->kode_pertanyaan,
+                'opsi_id' => null,
+                'kode_opsi' => null,
+                'jawaban_teks' => $value,
+                'jawaban_json' => null,
+            ]
+        );
+    }
+
+    /**
+     * Menghapus jawaban turunan apabila opsi pemicu tidak lagi dipilih.
+     */
+    private function deleteDerivedAnswer(int $biodataId, string $targetCode): void
+    {
+        KuesionerJawaban::where('biodata_id', $biodataId)
+            ->where('responden_type', 'alumni')
+            ->where('kode_pertanyaan', $targetCode)
+            ->delete();
     }
 }

@@ -6,7 +6,7 @@
  * 1. Gap Analysis Diagram per Dimensi (Satu per satu: Etika, Keahlian Bidang Ilmu, dsb.)
  *    Model visual segitiga area "THE GAP" antara garis Potential (Where We Want To Be)
  *    dan Performance (Where We Are) sesuai standar presentasi analitik bisnis / PowerPoint.
- * 2. Peta Komparasi Seluruh Dimensi (Kombinasi Bar & Line 7 Aspek F17 sekaligus).
+ * 2. Peta Komparasi Seluruh Dimensi (Kombinasi Bar & Line 11 Aspek F17 sekaligus).
  *
  * Dilengkapi narasi analisis mendalam berstandar laporan resmi Tracer Study UKDW Subbab 4.17.
  */
@@ -406,7 +406,7 @@ const unifiedOption = computed(() => {
     return {
         ...baseOption(validResponses.value),
         title: {
-            text: 'Peta Komparasi Seluruh Dimensi Kompetensi (7 Aspek F17)',
+            text: 'Peta Komparasi Seluruh Dimensi Kompetensi (11 Aspek F17)',
             subtext: `Perbandingan bekal saat lulus dan tuntutan kerja seluruh aspek • N valid: ${formatNumber(validResponses.value, 0)}`,
             left: 20,
             top: 10,
@@ -502,7 +502,7 @@ const unifiedOption = computed(() => {
 
 const unifiedTable = computed(() => ({
     columns: [
-        { key: 'name', label: 'Dimensi Kompetensi (7 Aspek F17)' },
+        { key: 'name', label: 'Dimensi Kompetensi (11 Aspek F17)' },
         { key: 'graduation', label: 'Saat Lulus (A)', align: 'right' },
         { key: 'need', label: 'Diperlukan Kerja (B)', align: 'right' },
         { key: 'gap', label: 'Gap Selisih (A - B)', align: 'right' },
@@ -572,7 +572,7 @@ const views = computed(() => [
         key: 'unified_gap',
         chartType: 'combo_bar_line',
         tabLabel: 'Komparasi Seluruh Dimensi',
-        title: 'Peta Komparasi Seluruh Dimensi Kompetensi (7 Aspek F17)',
+        title: 'Peta Komparasi Seluruh Dimensi Kompetensi (11 Aspek F17)',
         description: 'Grafik komparasi makro: batang hijau menunjukkan rata-rata bekal saat lulus UKDW dan batang abu-abu menunjukkan rata-rata kebutuhan dunia kerja.',
         option: unifiedOption.value,
         tableData: unifiedTable.value,

@@ -29,13 +29,13 @@ class KelengkapanTracerService
     public const PROFILE_MANAGED_CODES = [
         'F1', 'F2A', 'F2B', 'F2C', 'F2D',
         'BIO_TANGGAL_LAHIR', 'BIO_JK', 'BIO_TGL_LULUS', 'BIO_JUDUL_TA',
-        'F5A1', 'F5A2', 'F510', 'F5B', 'F5C', 'F5D',
+        'F5A0', 'F5A1', 'F5A2', 'F510', 'F5B', 'F5C', 'F5D', 'F5E',
         'F2E', 'F2E1', 'F2E2', 'F2E3', 'F2F', 'F2G', 'F2H',
-        'F11', 'F505', 'BIO_PEND_TINGKAT', 'BIO_BIDANG_DIVISI',
+        'F1101', 'F505', 'BIO_PEND_TINGKAT', 'BIO_BIDANG_DIVISI',
         'BIO_WARGA_NEGARA', 'BIO_PROVINSI', 'BIO_KABUPATEN', 'BIO_KECAMATAN',
         'BIO_KELURAHAN', 'BIO_KODE_POS', 'BIO_LINKEDIN_URL', 'BIO_LINKEDIN_USER',
         'BIO_INSTAGRAM_URL', 'BIO_FACEBOOK_URL', 'BIO_SKILLS', 'BIO_EXPERIENCE',
-        'BIO_INST_BENTUK', 'BIO_INST_LOKASI', 'BIO_INST_NEGARA',
+        'BIO_INST_BENTUK', 'BIO_INST_LOKASI',
         'BIO_INST_KODEPOS', 'BIO_PEND_KAMPUS', 'BIO_PEND_PRODI',
     ];
 
@@ -135,6 +135,7 @@ class KelengkapanTracerService
             'Posisi Jabatan' => $biodata->kategori_pekerjaan === 'Wiraswasta'
                 ? ($summary?->posisi_wiraswasta ?? ($biodata->posisi_wiraswasta ?? $biodata->posisi_jabatan))
                 : ($summary?->posisi_jabatan ?? ($biodata->posisi_jabatan ?? $biodata->posisi_wiraswasta)),
+            'Status Izin Usaha' => $biodata->kategori_pekerjaan === 'Wiraswasta' ? $biodata->wiraswasta_berizin : null,
 
             // Data Media Sosial & Profesional Alumni (Tabel biodata)
             'Keahlian (Skills)' => $summary?->skills ?? $biodata->skills,
@@ -163,6 +164,7 @@ class KelengkapanTracerService
             'Email Atasan' => 'F2E3',
             'Nomor Telepon Atasan' => 'F2E2',
             'Posisi Jabatan' => $biodata->kategori_pekerjaan === 'Wiraswasta' ? 'F5C' : 'F2G',
+            'Status Izin Usaha' => 'F5E',
             'Keahlian (Skills)' => 'BIO_SKILLS',
             'Pengalaman Kerja (Experience)' => 'BIO_EXPERIENCE',
             'LinkedIn Profil URL' => 'BIO_LINKEDIN_URL',
@@ -179,6 +181,9 @@ class KelengkapanTracerService
         }
 
         $isNonWorking = in_array($biodata->kategori_pekerjaan, ['Mencari Kerja', 'Belum Memungkinkan Bekerja', 'Tidak Bekerja', 'Melanjutkan Pendidikan'], true);
+        if ($biodata->kategori_pekerjaan !== 'Wiraswasta') {
+            unset($fields['Status Izin Usaha']);
+        }
         if ($isNonWorking) {
             unset(
                 $fields['Nama Perusahaan'],
@@ -262,6 +267,14 @@ class KelengkapanTracerService
             }
         }
 
+        // F504 & F506 digantikan F502 pada Tracer Study 2026 DIKTI (diselaraskan dengan v_alumni_tracer_univ_status)
+        foreach (['F504', 'F506'] as $legacyCode) {
+            if (isset($codeToQuestion[$legacyCode])) {
+                $skipped[$legacyCode] = true;
+                $skipped[$codeToQuestion[$legacyCode]->id] = true;
+            }
+        }
+
         for ($i = 0; $i < $total; $i++) {
             $q = $questionsList[$i];
             $code = strtoupper(trim((string) $q->kode_pertanyaan));
@@ -279,13 +292,13 @@ class KelengkapanTracerService
             $rawAnswer = $resp->jawaban_teks ?? ($resp->answer_text ?? ($resp->answer ?? null));
             $jsonAnswer = $resp->jawaban_json ?? ($resp->answer_json ?? null);
 
-            // Aturan Berbasis Status Pekerjaan F8 (Standar Tracer Study Kemendikbud Dikti)
+            // Aturan Berbasis Status Pekerjaan F8 (Standar Tracer Study 2026)
             if ($code === 'F8') {
                 $ansStr = strtolower(trim((string) $rawAnswer));
 
-                // Status 4: Melanjutkan Pendidikan -> lewati pertanyaan pekerjaan/mencari kerja dan F10
+                // Status 4: Melanjutkan Pendidikan -> lewati pertanyaan pekerjaan/mencari kerja (F14 tetap wajib)
                 if (str_contains($ansStr, 'melanjutkan pendidikan') || $ansStr === '4') {
-                    $workCodes = ['F10', 'F3', 'F4', 'F504', 'F502', 'F505', 'F506', 'F6', 'F7', 'F7A', 'F14', 'F15', 'F16'];
+                    $workCodes = ['F1001', 'F301', 'F4', 'F502', 'F505', 'F6', 'F7', 'F7A', 'F15', 'F16'];
                     foreach ($workCodes as $wc) {
                         if (isset($codeToQuestion[$wc])) {
                             $skipped[$wc] = true;
@@ -293,9 +306,9 @@ class KelengkapanTracerService
                         }
                     }
                 }
-                // Status 2: Belum Memungkinkan Bekerja -> lewati studi lanjut dan pertanyaan pekerjaan (F10 tetap dijawab)
+                // Status 2: Belum Memungkinkan Bekerja -> lewati studi lanjut, pencarian kerja, dan pekerjaan
                 elseif (str_contains($ansStr, 'belum memungkinkan') || $ansStr === '2') {
-                    $skipCodes = ['F18', 'F12', 'F18A', 'F18B', 'F18C', 'F18D', 'F3', 'F4', 'F504', 'F502', 'F505', 'F506', 'F6', 'F7', 'F7A', 'F14', 'F15', 'F16'];
+                    $skipCodes = ['F1001', 'F18', 'F18A', 'F18B', 'F18C', 'F18D', 'F301', 'F4', 'F502', 'F505', 'F6', 'F7', 'F7A', 'F14', 'F15', 'F16'];
                     foreach ($skipCodes as $sc) {
                         if (isset($codeToQuestion[$sc])) {
                             $skipped[$sc] = true;
@@ -303,9 +316,9 @@ class KelengkapanTracerService
                         }
                     }
                 }
-                // Status 5: Tidak Kerja tetapi sedang mencari kerja -> lewati studi lanjut & pertanyaan sedang bekerja (F10 tetap dijawab)
-                elseif (str_contains($ansStr, 'sedang mencari kerja') || $ansStr === '5' || str_contains($ansStr, 'mencari kerja')) {
-                    $skipCodes = ['F18', 'F12', 'F18A', 'F18B', 'F18C', 'F18D', 'F504', 'F502', 'F505', 'F506', 'F14', 'F15', 'F16'];
+                // Status 5: Tidak bekerja tetapi sedang mencari pekerjaan -> lewati studi lanjut, masa tunggu, & relevansi pekerjaan
+                elseif (str_contains($ansStr, 'sedang mencari') || $ansStr === '5' || str_contains($ansStr, 'mencari kerja')) {
+                    $skipCodes = ['F18', 'F18A', 'F18B', 'F18C', 'F18D', 'F502', 'F505', 'F14', 'F15', 'F16'];
                     foreach ($skipCodes as $sc) {
                         if (isset($codeToQuestion[$sc])) {
                             $skipped[$sc] = true;
@@ -313,34 +326,21 @@ class KelengkapanTracerService
                         }
                     }
                 }
-                // Status 1 & 3: Bekerja / Wiraswasta -> lewati F10 dan studi lanjut (F18)
+                // Status 3: Wiraswasta -> lewati F1001, F4, F6, F7, F7A, dan studi lanjut
+                elseif (str_contains($ansStr, 'wiraswasta') || $ansStr === '3') {
+                    foreach (['F1001', 'F4', 'F6', 'F7', 'F7A', 'F18', 'F18A', 'F18B', 'F18C', 'F18D'] as $sc) {
+                        if (isset($codeToQuestion[$sc])) {
+                            $skipped[$sc] = true;
+                            $skipped[$codeToQuestion[$sc]->id] = true;
+                        }
+                    }
+                }
+                // Status 1: Bekerja (penuh waktu/paruh waktu) -> lewati studi lanjut (F1001 tetap dijawab)
                 else {
-                    foreach (['F10', 'F18', 'F12', 'F18A', 'F18B', 'F18C', 'F18D'] as $sc) {
+                    foreach (['F18', 'F18A', 'F18B', 'F18C', 'F18D'] as $sc) {
                         if (isset($codeToQuestion[$sc])) {
                             $skipped[$sc] = true;
                             $skipped[$codeToQuestion[$sc]->id] = true;
-                        }
-                    }
-                }
-
-                continue;
-            }
-
-            // Aturan Khusus F504:
-            // Jika Ya -> sembunyikan F506 (pencarian > 6 bulan)
-            // Jika Tidak -> sembunyikan F502 & F505 (pencarian <= 6 bulan & gaji)
-            if ($code === 'F504') {
-                $ansStr = strtolower(trim((string) $rawAnswer));
-                if ($ansStr === 'ya' || $ansStr === '1' || str_starts_with($ansStr, 'ya')) {
-                    if (isset($codeToQuestion['F506'])) {
-                        $skipped['F506'] = true;
-                        $skipped[$codeToQuestion['F506']->id] = true;
-                    }
-                } elseif ($ansStr === 'tidak' || $ansStr === '2' || str_starts_with($ansStr, 'tidak')) {
-                    foreach (['F502', 'F505'] as $wc) {
-                        if (isset($codeToQuestion[$wc])) {
-                            $skipped[$wc] = true;
-                            $skipped[$codeToQuestion[$wc]->id] = true;
                         }
                     }
                 }
@@ -405,13 +405,18 @@ class KelengkapanTracerService
         // Pastikan respon profil tersinkron ke tabel kuesioner_jawaban
         KuesionerSyncService::syncProfileResponses($biodata);
 
-        // Ambil respon kuesioner alumni
-        $responses = DB::table('kuesioner_jawaban')
+        // Ambil respon kuesioner alumni (indeks berdasarkan kode_pertanyaan maupun pertanyaan_id)
+        $rawResponses = DB::table('kuesioner_jawaban')
             ->where('biodata_id', $biodata->id)
-            ->get()
-            ->keyBy(function ($item) {
-                return strtoupper(trim((string) $item->kode_pertanyaan));
-            });
+            ->get();
+
+        $responses = $rawResponses->keyBy(function ($item) {
+            return strtoupper(trim((string) $item->kode_pertanyaan));
+        });
+
+        $responsesById = $rawResponses->keyBy(function ($item) {
+            return (string) $item->pertanyaan_id;
+        });
 
         // Ambil seluruh butir pertanyaan universitas
         $allQuestions = DB::table('kuesioner_pertanyaan as q')
@@ -451,12 +456,12 @@ class KelengkapanTracerService
             }
 
             $applicableMandatory[] = $q;
-            $resp = $responses->get($code) ?? $responses->get((string) $q->id);
+            $resp = $responsesById->get((string) $q->id) ?? $responses->get($code);
             $hasAnswer = false;
 
             if ($resp) {
                 $rawAnswer = $resp->jawaban_teks ?? ($resp->answer ?? $resp->answer_text ?? null);
-                if (! empty($rawAnswer) && trim((string) $rawAnswer) !== '') {
+                if ($rawAnswer !== null && trim((string) $rawAnswer) !== '') {
                     $hasAnswer = true;
                 } elseif (! empty($resp->jawaban_json)) {
                     $hasAnswer = true;
@@ -490,12 +495,12 @@ class KelengkapanTracerService
             }
 
             $totalApplicableQuestions++;
-            $resp = $responses->get($code) ?? $responses->get((string) $q->id);
+            $resp = $responsesById->get((string) $q->id) ?? $responses->get($code);
             $hasAnswer = false;
 
             if ($resp) {
                 $rawAnswer = $resp->jawaban_teks ?? ($resp->answer ?? $resp->answer_text ?? null);
-                if (! empty($rawAnswer) && trim((string) $rawAnswer) !== '') {
+                if ($rawAnswer !== null && trim((string) $rawAnswer) !== '') {
                     $hasAnswer = true;
                 } elseif (! empty($resp->jawaban_json)) {
                     $hasAnswer = true;

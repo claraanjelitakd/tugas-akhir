@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::statement('DROP VIEW IF EXISTS v_analytics_learning_methods');
-        DB::statement('CREATE VIEW v_analytics_learning_methods AS SELECT * FROM v_analytics_tracer_answers WHERE kode_pertanyaan IN (\'F21\', \'F22\', \'F23\', \'F24\', \'F25\', \'F26\', \'F27\')');
+        DB::statement("CREATE VIEW v_analytics_learning_methods AS SELECT * FROM v_analytics_tracer_answers WHERE kode_pertanyaan IN ('F21', 'F22', 'F23', 'F24', 'F25', 'F26', 'F27', 'F28', 'F29', 'F30', 'F31', 'F32', 'F33', 'F34', 'F35', 'F36', 'F37')");
     }
 
     /** Menghapus view metode pembelajaran. */

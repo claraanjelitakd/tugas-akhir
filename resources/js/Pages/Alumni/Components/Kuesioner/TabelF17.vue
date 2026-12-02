@@ -24,7 +24,7 @@ const props = defineProps({
     },
 });
 
-// 7 Aspek Kompetensi Utama Tracer Study 2021
+// 11 Aspek Kompetensi Utama Tracer Study 2026
 const defaultAspects = [
     { key: 'etika', aspectNumber: 1, name: 'Etika' },
     { key: 'bidang_ilmu', aspectNumber: 2, name: 'Keahlian berdasarkan bidang ilmu' },
@@ -33,22 +33,30 @@ const defaultAspects = [
     { key: 'komunikasi', aspectNumber: 5, name: 'Komunikasi' },
     { key: 'kerjasama_tim', aspectNumber: 6, name: 'Kerja sama tim' },
     { key: 'pengembangan_diri', aspectNumber: 7, name: 'Pengembangan diri' },
+    { key: 'berpikir_kritis', aspectNumber: 8, name: 'Berpikir kritis' },
+    { key: 'kreativitas', aspectNumber: 9, name: 'Kreativitas' },
+    { key: 'kewirausahaan', aspectNumber: 10, name: 'Kewirausahaan' },
+    { key: 'adaptasi', aspectNumber: 11, name: 'Adaptasi' },
 ];
 
 const scoreLabels = {
-    1: 'Sangat Rendah',
+    1: 'Sangat rendah',
     2: 'Rendah',
-    3: 'Cukup',
+    3: 'Sedang',
     4: 'Tinggi',
-    5: 'Sangat Tinggi',
+    5: 'Sangat tinggi',
 };
 
 const ratingScores = {
+    'Sangat rendah': 1,
     'Sangat Rendah': 1,
     'Rendah': 2,
+    'Sedang': 3,
     'Cukup': 3,
     'Tinggi': 4,
+    'Sangat tinggi': 5,
     'Sangat Tinggi': 5,
+    'Tidak ada': 5,
     'Tidak Sama Sekali': 1,
     'Kurang': 2,
     'Cukup Besar': 3,

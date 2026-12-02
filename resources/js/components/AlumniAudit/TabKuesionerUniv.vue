@@ -23,6 +23,9 @@ const props = defineProps({
     },
 });
 
+// Ambil objek evaluasi kuesioner (mendukung bentuk evaluasi.questionnaire maupun langsung)
+const kuesionerEval = computed(() => props.evaluasi?.questionnaire ?? props.evaluasi ?? {});
+
 /** ID seksi aktif untuk filter ('all' atau ID seksi numerik) */
 const activeSectionId = ref('all');
 
@@ -80,9 +83,9 @@ const filteredSections = computed(() => {
                 <div class="flex items-center gap-2">
                     <span 
                         class="px-2.5 py-0.5 rounded text-[11px] font-semibold border"
-                        :class="evaluasi?.is_complete ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'"
+                        :class="kuesionerEval?.is_complete ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'"
                     >
-                        Status: {{ evaluasi?.is_complete ? 'Selesai (100%)' : `Belum Lengkap (${evaluasi?.percentage || 0}%)` }}
+                        Status: {{ kuesionerEval?.is_complete ? 'Selesai (100%)' : `Belum Lengkap (${kuesionerEval?.percentage || 0}%)` }}
                     </span>
                 </div>
             </div>

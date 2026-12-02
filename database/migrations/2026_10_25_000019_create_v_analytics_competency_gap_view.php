@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::statement('DROP VIEW IF EXISTS v_analytics_competency_gap');
-        DB::statement("CREATE VIEW v_analytics_competency_gap AS SELECT * FROM v_analytics_tracer_answers WHERE kode_pertanyaan IN ('F17a1', 'F17b1', 'F17a2', 'F17b2', 'F17a3', 'F17b3', 'F17a4', 'F17b4', 'F17a5', 'F17b5', 'F17a6', 'F17b6', 'F17a7', 'F17b7')");
+        DB::statement("CREATE VIEW v_analytics_competency_gap AS SELECT * FROM v_analytics_tracer_answers WHERE kode_pertanyaan IN ('F1761', 'F1762', 'F1763', 'F1764', 'F1765', 'F1766', 'F1767', 'F1768', 'F1769', 'F1770', 'F1771', 'F1772', 'F1773', 'F1774', 'F1775', 'F1776', 'F1777', 'F1778', 'F1779', 'F1780', 'F1781', 'F1782')");
     }
 
     /** Menghapus view gap kompetensi. */

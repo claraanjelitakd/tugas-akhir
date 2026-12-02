@@ -92,6 +92,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    perguruanTinggis: {
+        type: Array,
+        default: () => [],
+    },
     refOptions: {
         type: Object,
         default: () => ({}),
@@ -307,6 +311,7 @@ const isSuperAdminRole = computed(() => {
                     :provinces="provinces"
                     :kabupatens="kabupatens"
                     :negaras="negaras"
+                    :perguruan-tinggis="perguruanTinggis"
                     :companies="companies"
                     :ref-options="refOptions"
                     :profile-questions="profileQuestions"

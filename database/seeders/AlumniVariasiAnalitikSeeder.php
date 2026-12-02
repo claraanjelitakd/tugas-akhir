@@ -363,25 +363,22 @@ class AlumniVariasiAnalitikSeeder extends Seeder
 
             // Masa tunggu & Pencarian Kerja
             if ($item['wait_type'] === 'before') {
-                $answers['F504'] = 'Ya';
                 $answers['F502'] = (string) $item['wait_months'];
-                $answers['F506'] = '0';
-                $answers['F3'] = 'Sebelum lulus '.$item['wait_months'].' bulan';
-            } elseif ($item['wait_type'] === 'after') {
-                $answers['F504'] = 'Tidak';
                 $answers['F502'] = '0';
-                $answers['F506'] = (string) $item['wait_months'];
-                $answers['F3'] = 'Sesudah lulus '.$item['wait_months'].' bulan';
+                $answers['F301'] = 'Sebelum lulus '.$item['wait_months'].' bulan';
+            } elseif ($item['wait_type'] === 'after') {
+                $answers['F502'] = '0';
+                $answers['F502'] = (string) $item['wait_months'];
+                $answers['F301'] = 'Sesudah lulus '.$item['wait_months'].' bulan';
             } else {
                 // Studi lanjut
-                $answers['F504'] = 'Tidak';
                 $answers['F502'] = '0';
-                $answers['F506'] = (string) $item['wait_months'];
-                $answers['F3'] = 'Saya tidak mencari kerja';
-                $answers['F18b'] = $ptStudi;
-                $answers['F18c'] = $prodiStudi;
-                $answers['F18d'] = $tglStudi;
-                $answers['F12'] = 'Beasiswa Pemerintah';
+                $answers['F502'] = (string) $item['wait_months'];
+                $answers['F301'] = 'Saya tidak mencari kerja';
+                $answers['F18B'] = $ptStudi;
+                $answers['F18C'] = $prodiStudi;
+                $answers['F18D'] = $tglStudi;
+                $answers['F18A'] = 'Beasiswa Pemerintah';
             }
 
             // Gaji
@@ -391,16 +388,16 @@ class AlumniVariasiAnalitikSeeder extends Seeder
             if ($comp) {
                 $answers['F2E'] = $comp->nama_perusahaan;
                 $answers['F5B'] = $comp->nama_perusahaan;
-                $answers['F11'] = $comp->jenis_perusahaan;
+                $answers['F1101'] = $comp->jenis_perusahaan;
             } elseif ($statusKarier === 'Founder') {
                 $answers['F2E'] = 'Wirausaha Mandiri';
                 $answers['F5B'] = 'Wirausaha Mandiri';
-                $answers['F11'] = 'Wiraswasta/perusahaan sendiri';
+                $answers['F1101'] = 'Wiraswasta/perusahaan sendiri';
                 $answers['F5C'] = 'Founder';
             } elseif ($statusKarier === 'Freelancer') {
                 $answers['F2E'] = 'Pekerja Mandiri / Lepas';
                 $answers['F5B'] = 'Pekerja Mandiri / Lepas';
-                $answers['F11'] = 'Lainnya';
+                $answers['F1101'] = 'Lainnya';
                 $answers['F5C'] = 'Freelancer / Konsultan Mandiri';
             }
 
@@ -417,8 +414,8 @@ class AlumniVariasiAnalitikSeeder extends Seeder
             for ($k = 1; $k <= 7; $k++) {
                 $gradVal = min(5, max(2, (($idx + $k) % 4) + 2));
                 $needVal = min(5, max(3, (($idx + $k + 1) % 3) + 3));
-                $answers['F17a'.$k] = $compScales[$gradVal - 1];
-                $answers['F17b'.$k] = $compScales[$needVal - 1];
+                $answers['F17'.(59 + 2 * $k)] = $compScales[$gradVal - 1];
+                $answers['F17'.(60 + 2 * $k)] = $compScales[$needVal - 1];
             }
 
             // Penekanan Metode Pembelajaran F21 s.d. F27 Sesuai Rumpun Program Studi

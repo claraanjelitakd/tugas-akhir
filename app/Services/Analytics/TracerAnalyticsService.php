@@ -34,11 +34,13 @@ class TracerAnalyticsService
      * @var array<int, string>
      */
     private const ANALYTICS_QUESTION_CODES = [
-        'F3', 'F4', 'F6', 'F7', 'F7A', 'F8', 'F10', 'F11', 'F12',
-        'F14', 'F15', 'F16', 'F502', 'F504', 'F506', 'F21', 'F22',
-        'F23', 'F24', 'F25', 'F26', 'F27', 'F18b', 'F18c', 'F18d',
-        'F17a1', 'F17b1', 'F17a2', 'F17b2', 'F17a3', 'F17b3', 'F17a4',
-        'F17b4', 'F17a5', 'F17b5', 'F17a6', 'F17b6', 'F17a7', 'F17b7',
+        'F301', 'F4', 'F6', 'F7', 'F7A', 'F8', 'F1001', 'F1101', 'F1201',
+        'F14', 'F15', 'F16', 'F502', 'F5E', 'F21', 'F22', 'F23', 'F24', 'F25',
+        'F26', 'F27', 'F28', 'F29', 'F30', 'F31', 'F32', 'F33', 'F34', 'F35',
+        'F36', 'F37', 'F18A', 'F18B', 'F18C', 'F18D',
+        'F1761', 'F1762', 'F1763', 'F1764', 'F1765', 'F1766', 'F1767', 'F1768',
+        'F1769', 'F1770', 'F1771', 'F1772', 'F1773', 'F1774', 'F1775', 'F1776',
+        'F1777', 'F1778', 'F1779', 'F1780', 'F1781', 'F1782',
     ];
 
     /**
@@ -182,18 +184,22 @@ class TracerAnalyticsService
      * @var array<string, array<int, string>>
      */
     private const QUESTION_CHART_CODES = [
-        'learning_methods' => ['F21', 'F22', 'F23', 'F24', 'F25', 'F26', 'F27'],
-        'job_search_start' => ['F3'],
+        'learning_methods' => ['F21', 'F22', 'F23', 'F24', 'F25', 'F26', 'F27', 'F28', 'F29', 'F30', 'F31', 'F32', 'F33', 'F34', 'F35', 'F36', 'F37'],
+        'job_search_start' => ['F301'],
         'job_search_methods' => ['F4'],
         'application_pipeline' => ['F6', 'F7', 'F7A'],
-        'job_search_activity' => ['F10'],
-        'workplace_type' => ['F11'],
-        'further_study' => ['F12', 'F18b', 'F18c', 'F18d'],
+        'job_search_activity' => ['F1001'],
+        'workplace_type' => ['F1101'],
+        'further_study' => ['F18A', 'F18B', 'F18C', 'F18D'],
         'mismatch_reasons' => ['F16'],
         'competency_gap' => [
             'F17a1', 'F17b1', 'F17a2', 'F17b2', 'F17a3', 'F17b3',
             'F17a4', 'F17b4', 'F17a5', 'F17b5', 'F17a6', 'F17b6',
             'F17a7', 'F17b7',
+            'F1761', 'F1762', 'F1763', 'F1764', 'F1765', 'F1766',
+            'F1767', 'F1768', 'F1769', 'F1770', 'F1771', 'F1772',
+            'F1773', 'F1774', 'F1775', 'F1776', 'F1777', 'F1778',
+            'F1779', 'F1780', 'F1781', 'F1782',
         ],
     ];
 
@@ -273,7 +279,7 @@ class TracerAnalyticsService
 
         $rows = $this->analyticsRows($chartKey, $selectedYear, $selectedUmpYear, $prodiId, $selectedAngkatan);
         $responses = $chartKey === 'employment_status'
-            ? $this->responsesByAlumni($rows->pluck('biodata_id')->all(), ['F8', 'F18a', 'F18b', 'F18c', 'F18d', 'F11', 'F5B', 'F5C', 'F2E', 'F2G'])
+            ? $this->responsesByAlumni($rows->pluck('biodata_id')->all(), ['F8', 'F18A', 'F18B', 'F18C', 'F18D', 'F1101', 'F5B', 'F5C', 'F5E', 'F2E', 'F2G'])
             : [];
         $umpRows = collect();
 
@@ -899,8 +905,8 @@ class TracerAnalyticsService
         $questionCode = match ($chartKey) {
             'job_search_methods' => 'F4',
             'mismatch_reasons' => 'F16',
-            'workplace_type' => 'F11',
-            'job_search_activity' => 'F10',
+            'workplace_type' => 'F1101',
+            'job_search_activity' => 'F1001',
             default => null,
         };
 
@@ -1671,12 +1677,22 @@ class TracerAnalyticsService
     {
         $labels = [
             'F21' => 'Perkuliahan',
-            'F22' => 'Demonstrasi',
-            'F23' => 'Partisipasi dalam proyek riset',
-            'F24' => 'Magang',
+            'F22' => 'Mendemonstrasikan',
+            'F23' => 'Penelitian/partisipasi dalam proyek riset',
+            'F24' => 'Magang/praktik kerja',
             'F25' => 'Praktikum',
-            'F26' => 'Kerja Lapangan',
+            'F26' => 'Kerja lapangan',
             'F27' => 'Diskusi',
+            'F28' => 'Responsi/tutorial',
+            'F29' => 'Seminar',
+            'F30' => 'Studio',
+            'F31' => 'Perancangan',
+            'F32' => 'Pengembangan (misal produk/karya seni)',
+            'F33' => 'Tugas akhir',
+            'F34' => 'Pelatihan bela negara',
+            'F35' => 'Pertukaran pelajar',
+            'F36' => 'Wirausaha',
+            'F37' => 'Pengabdian kepada masyarakat',
         ];
 
         $scaleDescriptions = [
@@ -1812,9 +1828,9 @@ class TracerAnalyticsService
             $first = $items->first();
             $bio = $biodataInfo->get($bioId);
 
-            $f12Item = $items->firstWhere('kode_pertanyaan', 'F12');
-            $f18bItem = $items->firstWhere('kode_pertanyaan', 'F18b');
-            $f18cItem = $items->firstWhere('kode_pertanyaan', 'F18c');
+            $f12Item = $items->firstWhere('kode_pertanyaan', 'F18A');
+            $f18bItem = $items->firstWhere('kode_pertanyaan', 'F18B');
+            $f18cItem = $items->firstWhere('kode_pertanyaan', 'F18C');
 
             $f12Answer = $f12Item ? $f12Item->answer : null;
             $f18bAnswer = $f18bItem ? $f18bItem->answer : null;
@@ -1910,7 +1926,7 @@ class TracerAnalyticsService
         // Seluruh opsi resmi F12 dibaca dari metadata kuesioner terpadu agar grafik mengikuti instrumen aktif.
         $allFundings = DB::table('kuesioner_opsi as o')
             ->join('kuesioner_pertanyaan as p', 'p.id', '=', 'o.pertanyaan_id')
-            ->where('p.kode_pertanyaan', 'F12')
+            ->where('p.kode_pertanyaan', 'F18A')
             ->orderBy('o.order')
             ->pluck('o.label')
             ->filter()
@@ -1975,14 +1991,29 @@ class TracerAnalyticsService
      */
     private function competencyGapChart(Collection $rows): array
     {
-        $labels = [1 => 'Etika', 2 => 'Keahlian bidang ilmu', 3 => 'Bahasa Inggris', 4 => 'Teknologi informasi', 5 => 'Komunikasi', 6 => 'Kerja sama tim', 7 => 'Pengembangan diri'];
+        $labels = [1 => 'Etika', 2 => 'Keahlian bidang ilmu', 3 => 'Bahasa Inggris', 4 => 'Teknologi informasi', 5 => 'Komunikasi', 6 => 'Kerja sama tim', 7 => 'Pengembangan diri', 8 => 'Berpikir kritis', 9 => 'Kreativitas', 10 => 'Kewirausahaan', 11 => 'Adaptasi'];
         $indexed = [];
         foreach ($rows as $row) {
-            if (preg_match('/^F17([ab])(\d)$/i', (string) $row->kode_pertanyaan, $matches) !== 1) {
-                continue;
+            $kode = strtoupper(trim((string) $row->kode_pertanyaan));
+            $dimIndex = null;
+            $side = null;
+
+            // Mendukung kode numerik F1761-F1782 maupun kode huruf F17a1-F17b7
+            if (preg_match('/^F17(\d{2})$/', $kode, $matches) === 1) {
+                $num = (int) $matches[1];
+                if ($num >= 61 && $num <= 82) {
+                    $dimIndex = (int) floor(($num - 61) / 2) + 1;
+                    $side = ($num % 2 === 1) ? 'a' : 'b';
+                }
+            } elseif (preg_match('/^F17([AB])([1-7])$/', $kode, $matches) === 1) {
+                $dimIndex = (int) $matches[2];
+                $side = strtolower($matches[1]);
             }
 
-            $indexed[(int) $row->biodata_id][(int) $matches[2]][strtolower($matches[1])] = [
+            if ($dimIndex === null || $side === null) {
+                continue;
+            }
+            $indexed[(int) $row->biodata_id][$dimIndex][$side] = [
                 'record' => $row,
                 'score' => $this->scaleValue($this->answerText($row->answer ?? null, $this->decodeJson($row->answer_json ?? null))),
             ];
@@ -2390,15 +2421,15 @@ class TracerAnalyticsService
 
             $alumniResponses = $responses[(int) $row->biodata_id] ?? [];
             $bioExtra = $biodataExtra->get((int) $row->biodata_id);
-            $studyUniv = $alumniResponses['F18b']['answer'] ?? $alumniResponses['F18a']['answer'] ?? ($bioExtra?->perguruan_tinggi ?: null);
-            $studyProdi = $alumniResponses['F18c']['answer'] ?? ($bioExtra?->pendidikan_prodi ?: null);
+            $studyUniv = $alumniResponses['F18B']['answer'] ?? ($bioExtra?->perguruan_tinggi ?: null);
+            $studyProdi = $alumniResponses['F18C']['answer'] ?? ($bioExtra?->pendidikan_prodi ?: null);
             $studyJenjang = $bioExtra?->pendidikan_tingkat ?: null;
-            $studyTanggalMasuk = $alumniResponses['F18d']['answer'] ?? null;
+            $studyTanggalMasuk = $alumniResponses['F18D']['answer'] ?? null;
             $companyName = property_exists($row, 'nama_perusahaan') && $row->nama_perusahaan
                 ? $row->nama_perusahaan
                 : ($alumniResponses['F5B']['answer'] ?? $alumniResponses['F2E']['answer'] ?? null);
             $position = $alumniResponses['F5C']['answer'] ?? $alumniResponses['F2G']['answer'] ?? null;
-            $workplaceType = $alumniResponses['F11']['answer'] ?? null;
+            $workplaceType = $alumniResponses['F1101']['answer'] ?? null;
             $provinceName = property_exists($row, 'workplace_nama_provinsi') && $row->workplace_nama_provinsi
                 ? $row->workplace_nama_provinsi
                 : null;
@@ -2489,7 +2520,7 @@ class TracerAnalyticsService
                 'count' => $group->count(),
                 'percentage' => $this->percentage($group->count(), $total),
             ])->values()->all();
-            $matchLabels = $code === 'F14' ? ['Sangat erat', 'Erat'] : ['Tingkat yang sama'];
+            $matchLabels = $code === 'F14' ? ['Sangat relevan', 'Relevan', 'Sangat erat', 'Erat'] : ['Tingkat yang sama'];
             $matchCount = $prodiRows->whereIn('answer', $matchLabels)->count();
 
             return [
@@ -3759,6 +3790,7 @@ class TracerAnalyticsService
             'sangat rendah' => 1.0,
             'rendah' => 2.0,
             'cukup' => 3.0,
+            'sedang' => 3.0,
             'tinggi' => 4.0,
             'sangat tinggi' => 5.0,
             'sangat besar' => 5.0,
@@ -3766,6 +3798,7 @@ class TracerAnalyticsService
             'besar' => 4.0,
             'kurang' => 2.0,
             'tidak sama sekali' => 1.0,
+            'tidak ada' => 1.0,
             'sangat tidak setuju' => 1.0,
             'tidak setuju' => 2.0,
             'netral' => 3.0,
@@ -3831,13 +3864,30 @@ class TracerAnalyticsService
         }
 
         if ($code === 'F14') {
+            // Skala Likert diseragamkan 1-5: 1 = Tidak relevan (negatif), 5 = Sangat relevan (positif)
             $labels = [
-                '1' => 'Sangat erat',
-                '2' => 'Erat',
-                '3' => 'Cukup erat',
-                '4' => 'Kurang erat',
-                '5' => 'Tidak erat',
+                '1' => 'Tidak relevan',
+                '2' => 'Kurang relevan',
+                '3' => 'Cukup relevan',
+                '4' => 'Relevan',
+                '5' => 'Sangat relevan',
             ];
+            $legacyMap = [
+                'tidak sama sekali' => 'Tidak relevan',
+                'tidak erat' => 'Tidak relevan',
+                'kurang erat' => 'Kurang relevan',
+                'cukup erat' => 'Cukup relevan',
+                'sangat erat' => 'Sangat relevan',
+                'erat' => 'Relevan',
+            ];
+            if (isset($legacyMap[$normalized])) {
+                return $legacyMap[$normalized];
+            }
+            foreach ($legacyMap as $old => $newLabel) {
+                if (str_contains($normalized, $old)) {
+                    return $newLabel;
+                }
+            }
         } else {
             $labels = [
                 '1' => 'Setingkat lebih tinggi',

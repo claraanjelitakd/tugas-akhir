@@ -7,6 +7,7 @@ use App\Models\KuesionerJawaban;
 use Database\Seeders\DashboardScenarioSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -41,7 +42,7 @@ class DashboardScenarioSeederTest extends TestCase
         $this->assertNull($employee->perguruan_tinggi);
         $this->assertDatabaseMissing('kuesioner_jawaban', [
             'biodata_id' => $employee->id,
-            'kode_pertanyaan' => 'F18d',
+            'kode_pertanyaan' => 'F18D',
         ]);
 
         $entrepreneur = Biodata::query()
@@ -56,15 +57,15 @@ class DashboardScenarioSeederTest extends TestCase
             'Pengelola Usaha',
             Biodata::query()->where('kategori_pekerjaan', 'Wiraswasta')->pluck('posisi_wiraswasta')->all()
         );
-        $this->assertSame('Wiraswasta', $this->latestAnswer($entrepreneur->id, 'F8'));
+        $this->assertStringContainsStringIgnoringCase('wiraswasta', (string) $this->latestAnswer($entrepreneur->id, 'F8'));
 
         $furtherStudy = Biodata::query()
             ->where('kategori_pekerjaan', 'Melanjutkan Pendidikan')
             ->firstOrFail();
-        $studyStart = $this->latestAnswer($furtherStudy->id, 'F18d');
+        $studyStart = $this->latestAnswer($furtherStudy->id, 'F18D');
         $this->assertNotNull($studyStart);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $studyStart);
-        $this->assertNotNull($this->latestAnswer($furtherStudy->id, 'F12'));
+        $this->assertNotNull($this->latestAnswer($furtherStudy->id, 'F18A'));
     }
 
     /**
@@ -72,9 +73,14 @@ class DashboardScenarioSeederTest extends TestCase
      */
     private function latestAnswer(int $biodataId, string $code): ?string
     {
+        $codes = [strtoupper($code)];
+        if (strtoupper($code) === 'F18A') {
+            $codes[] = 'F12';
+        }
+
         return KuesionerJawaban::query()
             ->where('biodata_id', $biodataId)
-            ->where('kode_pertanyaan', $code)
+            ->whereIn(DB::raw('UPPER(kode_pertanyaan)'), $codes)
             ->latest('id')
             ->value('jawaban_teks');
     }

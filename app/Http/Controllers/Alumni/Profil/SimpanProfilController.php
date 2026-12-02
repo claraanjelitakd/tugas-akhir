@@ -59,9 +59,10 @@ class SimpanProfilController extends Controller
             'kelurahan', 'kecamatan', 'kode_kabupaten', 'kode_provinsi', 'kode_pos',
             'instagram_url', 'facebook_url', 'linkedin_url', 'linkedin_username',
             'skills', 'experience',
-            'kategori_pekerjaan', 'posisi_jabatan', 'posisi_wiraswasta', 'posisi_wiraswasta_lainnya',
+            'kategori_pekerjaan', 'posisi_jabatan', 'posisi_wiraswasta', 'posisi_wiraswasta_lainnya', 'wiraswasta_berizin',
             'bidang_pekerjaan', 'bidang_pekerjaan_lainnya', 'divisi',
             'pendidikan_tingkat', 'perguruan_tinggi', 'pendidikan_prodi',
+            'studi_kode_negara', 'studi_kode_provinsi', 'studi_kode_kabupaten',
             'gaji', 'jenis_pekerjaan',
             'nama', 'nama_perusahaan',
             'perusahaan_jenis_lokasi', 'company_jenis_lokasi',
@@ -170,6 +171,7 @@ class SimpanProfilController extends Controller
         $idAtasan = $isNonWorkingCategory ? null : $biodata->atasan_id;
         $posisiJabatan = ! empty($dataTervalidasi['posisi_jabatan']) ? $dataTervalidasi['posisi_jabatan'] : null;
         $posisiWiraswasta = ! empty($dataTervalidasi['posisi_wiraswasta']) ? $dataTervalidasi['posisi_wiraswasta'] : null;
+        $wiraswastaBerizin = ! empty($dataTervalidasi['wiraswasta_berizin']) ? $dataTervalidasi['wiraswasta_berizin'] : null;
         if ($posisiWiraswasta && str_contains(strtolower($posisiWiraswasta), 'lainnya') && ! empty($dataTervalidasi['posisi_wiraswasta_lainnya'])) {
             $posisiWiraswasta = $dataTervalidasi['posisi_wiraswasta_lainnya'];
         }
@@ -183,6 +185,7 @@ class SimpanProfilController extends Controller
         // Pastikan posisi saling eksklusif sesuai pilihan peran
         if ($kategoriPekerjaan === 'Pekerja') {
             $posisiWiraswasta = null;
+            $wiraswastaBerizin = null;
         } elseif ($kategoriPekerjaan === 'Wiraswasta') {
             $posisiJabatan = null;
         }
@@ -190,6 +193,7 @@ class SimpanProfilController extends Controller
         if ($isNonWorkingCategory) {
             $posisiJabatan = null;
             $posisiWiraswasta = null;
+            $wiraswastaBerizin = null;
             $bidangPekerjaan = null;
             $idPerusahaan = null;
             $idAtasan = null;
@@ -286,9 +290,13 @@ class SimpanProfilController extends Controller
             'bidang_pekerjaan' => $isNonWorkingCategory ? null : $bidangPekerjaan,
             'divisi' => $isNonWorkingCategory ? null : (! empty($dataTervalidasi['divisi']) ? trim((string) $dataTervalidasi['divisi']) : null),
             'posisi_wiraswasta' => $posisiWiraswasta,
+            'wiraswasta_berizin' => $wiraswastaBerizin,
             'pendidikan_tingkat' => ! empty($dataTervalidasi['pendidikan_tingkat']) ? $dataTervalidasi['pendidikan_tingkat'] : null,
             'perguruan_tinggi' => ! empty($dataTervalidasi['perguruan_tinggi']) ? $dataTervalidasi['perguruan_tinggi'] : null,
             'pendidikan_prodi' => ! empty($dataTervalidasi['pendidikan_prodi']) ? $dataTervalidasi['pendidikan_prodi'] : null,
+            'studi_kode_negara' => ! empty($dataTervalidasi['studi_kode_negara']) ? $dataTervalidasi['studi_kode_negara'] : null,
+            'studi_kode_provinsi' => ($dataTervalidasi['studi_kode_negara'] ?? 'ID') === 'ID' && ! empty($dataTervalidasi['studi_kode_provinsi']) ? $dataTervalidasi['studi_kode_provinsi'] : null,
+            'studi_kode_kabupaten' => ($dataTervalidasi['studi_kode_negara'] ?? 'ID') === 'ID' && ! empty($dataTervalidasi['studi_kode_kabupaten']) ? $dataTervalidasi['studi_kode_kabupaten'] : null,
             'gaji' => $isNonWorkingCategory ? null : ($gajiNominal !== null ? $gajiNominal : null),
             'jenis_pekerjaan' => ! empty($dataTervalidasi['jenis_pekerjaan']) ? $dataTervalidasi['jenis_pekerjaan'] : (! empty($dataTervalidasi['company_jenis_perusahaan']) ? $dataTervalidasi['company_jenis_perusahaan'] : (! empty($dataTervalidasi['perusahaan_jenis_perusahaan']) ? $dataTervalidasi['perusahaan_jenis_perusahaan'] : null)),
             'perusahaan_id' => $idPerusahaan,
@@ -459,7 +467,8 @@ class SimpanProfilController extends Controller
             'bentuk_perusahaan' => 'nullable|string|max:100',
             'no_telp_fax' => 'nullable|string|max:100',
             'homepage' => 'nullable|string|max:150',
-            'jenis_perusahaan' => 'nullable|string|max:50',
+            // Panjang maksimal disamakan dengan kolom varchar(100) agar opsi F1101 2026 tidak terpotong validasi.
+            'jenis_perusahaan' => 'nullable|string|max:100',
             'jenis_perusahaan_lainnya' => 'nullable|string|max:150',
         ];
 

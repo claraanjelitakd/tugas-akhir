@@ -7,6 +7,7 @@ use App\Models\Kabupaten;
 use App\Models\Perusahaan;
 use App\Models\Propinsi;
 use App\Models\RefNegara;
+use App\Models\RefPerguruanTinggi;
 use App\Services\Alumni\AdminAlumniProfileService;
 use App\Services\Kuesioner\KuesionerSyncService;
 use Illuminate\Http\Request;
@@ -93,9 +94,13 @@ class ProfilController extends Controller
             'bidang_pekerjaan' => $isNonWorking ? '' : ($biodata?->bidang_pekerjaan ?? ''),
             'divisi' => $isNonWorking ? '' : ($biodata?->divisi ?? ''),
             'posisi_wiraswasta' => $isNonWorking ? '' : ($biodata?->posisi_wiraswasta ?? ''),
+            'wiraswasta_berizin' => $isNonWorking ? '' : ($biodata?->wiraswasta_berizin ?? ''),
             'pendidikan_tingkat' => $biodata?->pendidikan_tingkat ?? '',
             'perguruan_tinggi' => $biodata?->perguruan_tinggi ?? '',
             'pendidikan_prodi' => $biodata?->pendidikan_prodi ?? '',
+            'studi_kode_negara' => $biodata?->studi_kode_negara ?? 'ID',
+            'studi_kode_provinsi' => $biodata?->studi_kode_provinsi ?? '',
+            'studi_kode_kabupaten' => $biodata?->studi_kode_kabupaten ?? '',
             'gaji' => (! $isNonWorking && $biodata?->gaji !== null) ? (int) $biodata->gaji : '',
             'jenis_pekerjaan' => $isNonWorking ? '' : ($biodata?->jenis_pekerjaan ?? ''),
             'zipcode' => $biodata?->zipcode ?? '',
@@ -176,6 +181,8 @@ class ProfilController extends Controller
             'provinces' => $propinsi,
             'kabupatens' => $kabupaten,
             'negaras' => $negaras,
+            // Sertakan relasi wilayah agar dropdown F18B dapat memfilter & auto-mapping F5A0-F5A2
+            'perguruanTinggis' => RefPerguruanTinggi::where('is_active', true)->orderBy('nama_pt')->get(['id', 'kode_pt', 'nama_pt', 'singkatan', 'kode_negara', 'kode_provinsi', 'kode_kabupaten']),
             'perusahaans' => $perusahaans,
             'companies' => $perusahaans,
             'refOptions' => $refOptions,

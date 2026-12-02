@@ -779,11 +779,11 @@ class AlumniSimulationSeeder extends Seeder
         // F10 tetap diisi untuk seluruh alumni agar indikator aktivitas mencari
         // pekerjaan tidak kosong ketika filter memakai kohort lengkap.
         $activityLabel = $this->optionLabel(
-            $univQuestions->get('F10'),
+            $univQuestions->get('F1001') ?? $univQuestions->get('F10'),
             ($variation + $kategoriIdx) % 5,
         );
         if ($activityLabel !== null) {
-            $answers['F10'] = $activityLabel;
+            $answers['F1001'] = $activityLabel;
         }
 
         // 3. Butir Kompetensi Wajib (F17a1 s/d F17b7) - Nilai skala 1 s/d 5.
@@ -802,8 +802,8 @@ class AlumniSimulationSeeder extends Seeder
             $adjustment = (($variation + $dimensionIndex) % 3) - 1;
             $graduation = max(1, min(5, $graduationScore + $adjustment));
             $need = max(1, min(5, $needScore + $adjustment));
-            $answers['F17a'.($dimensionIndex + 1)] = (string) $graduation;
-            $answers['F17b'.($dimensionIndex + 1)] = (string) $need;
+            $answers['F17'.(61 + 2 * $dimensionIndex)] = (string) $graduation;
+            $answers['F17'.(62 + 2 * $dimensionIndex)] = (string) $need;
         }
 
         // 3b. Penilaian metode pembelajaran F21 s.d. F27 dibuat dari opsi
@@ -826,16 +826,14 @@ class AlumniSimulationSeeder extends Seeder
 
             if ($kategoriIdx === 0 || $kategoriIdx === 1) {
                 // Mendapatkan kerja sebelum lulus
-                $answers['F504'] = 'Ya';
                 $beforeMonths = [1, 3, 5][$variation % 3];
                 $answers['F502'] = (string) $beforeMonths;
-                $answers['F3'] = 'Sebelum lulus ... bulan: '.$beforeMonths;
+                $answers['F301'] = 'Sebelum lulus ... bulan: '.$beforeMonths;
             } else {
                 // Mendapatkan kerja setelah lulus (Startup atau Freelancer)
-                $answers['F504'] = 'Tidak';
                 $afterMonths = [2, 7, 14][$variation % 3];
-                $answers['F506'] = (string) $afterMonths;
-                $answers['F3'] = 'Setelah lulus ... bulan: '.$afterMonths;
+                $answers['F502'] = (string) $afterMonths;
+                $answers['F301'] = 'Setelah lulus ... bulan: '.$afterMonths;
             }
 
             $f4Question = $univQuestions->get('F4');
@@ -854,7 +852,7 @@ class AlumniSimulationSeeder extends Seeder
             $answers['F505'] = (string) ($biodata->gaji ?? 0);
 
             $workplaceLabel = $this->optionLabel(
-                $univQuestions->get('F11'),
+                $univQuestions->get('F1101') ?? $univQuestions->get('F11'),
                 $variation,
                 match ($kategoriIdx) {
                     1, 4 => 'Wiraswasta/perusahaan sendiri',
@@ -863,7 +861,7 @@ class AlumniSimulationSeeder extends Seeder
                 },
             );
             if ($workplaceLabel !== null) {
-                $answers['F11'] = $workplaceLabel;
+                $answers['F1101'] = $workplaceLabel;
             }
 
             $mismatchLabel = $this->optionLabel($univQuestions->get('F16'), $variation);
@@ -872,18 +870,32 @@ class AlumniSimulationSeeder extends Seeder
             }
         } else {
             // Jalur Melanjutkan Pendidikan (Kategori 2 / Index 2)
-            $fundingQuestion = $univQuestions->get('F12');
+            $fundingQuestion = $univQuestions->get('F18A');
             $fundingOptions = $fundingQuestion?->opsi?->sortBy('order')->values();
-            $answers['F12'] = $fundingOptions?->get($variation % max(1, $fundingOptions->count()))?->label
+            $answers['F18A'] = $fundingOptions?->get($variation % max(1, $fundingOptions->count()))?->label
                 ?? 'Beasiswa Pemerintah';
-            $answers['F18b'] = 'Universitas Gadjah Mada';
-            $answers['F18c'] = 'Program Magister Pascasarjana';
-            $answers['F18d'] = $seedIndex % 2 === 0 ? '2026-08-01' : '2026-09-01';
+            $answers['F18B'] = 'Universitas Gadjah Mada';
+            $answers['F18C'] = 'Program Magister Pascasarjana';
+            $answers['F18D'] = $seedIndex % 2 === 0 ? '2026-08-01' : '2026-09-01';
         }
 
         // Simpan seluruh record ke tabel kuesioner_jawaban terpadu
+        $aliasMap = [
+            'F301' => 'F3',
+            'F18A' => 'F12',
+            'F1001' => 'F10',
+            'F1101' => 'F11',
+            'F1761' => 'F17A1', 'F1762' => 'F17B1',
+            'F1763' => 'F17A2', 'F1764' => 'F17B2',
+            'F1765' => 'F17A3', 'F1766' => 'F17B3',
+            'F1767' => 'F17A4', 'F1768' => 'F17B4',
+            'F1769' => 'F17A5', 'F1770' => 'F17B5',
+            'F1771' => 'F17A6', 'F1772' => 'F17B6',
+            'F1773' => 'F17A7', 'F1774' => 'F17B7',
+        ];
         foreach ($answers as $kode => $ans) {
-            $q = $univQuestions->get(strtoupper($kode));
+            $upperKode = strtoupper($kode);
+            $q = $univQuestions->get($upperKode) ?? (isset($aliasMap[$upperKode]) ? $univQuestions->get($aliasMap[$upperKode]) : null);
             if ($q) {
                 $opsi = $q->opsi?->first(fn ($o) => mb_strtolower(trim($o->label)) === mb_strtolower(trim((string) $ans)));
                 KuesionerJawaban::create([
@@ -1051,13 +1063,12 @@ class AlumniSimulationSeeder extends Seeder
         // Hanya jawab sebagian kuesioner wajib (misal 8 dari 20 butir = 40% - 50%)
         $partialAnswers = [
             'F8' => 'Bekerja (full time/part time)',
-            'F504' => 'Ya',
             'F502' => '2',
-            'F12' => 'Biaya Sendiri / Keluarga',
+            'F18A' => 'Biaya Sendiri / Keluarga',
             'F14' => 'Erat',
-            'F17a1' => '4',
-            'F17b1' => '4',
-            'F17a2' => '4',
+            'F1761' => '4',
+            'F1762' => '4',
+            'F1763' => '4',
         ];
 
         foreach ($partialAnswers as $kode => $ans) {
